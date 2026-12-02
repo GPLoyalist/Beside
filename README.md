@@ -16,7 +16,7 @@ Supported actions have different completion contracts: an accepted model run, a 
 
 ## Platform and build
 
-The tested platform is macOS arm64. Intel macOS, Linux and Windows are not validated product targets. Firefox is compiled with a macOS 11.0 deployment target; that alone is **not** the minimum supported OS for the combined app, embedded runtime and credential helper. An end-to-end minimum macOS version has not been established.
+The public source build and app checks have passed on macOS 27.2.1 (Apple Silicon). See the [validated build and compatibility limits](docs/BUILDING.md#validated-source-build). Intel macOS, Linux and Windows are not validated product targets. Firefox's macOS 11.0 deployment target does not establish compatibility for the combined app.
 
 Build prerequisites are an existing Python 3.12.x, Docker Desktop and Xcode command-line tools. The app bundles its Node runtime; users of a built app do not need a system Node installation.
 
@@ -25,7 +25,7 @@ python3.12 build/beside.py status
 python3.12 build/beside.py run product
 ```
 
-Read [BUILDING](docs/BUILDING.md) before running these commands. Preparation downloads pinned inputs; compilation runs offline. Source availability does not imply that every clean-machine build has been verified. Local builds use ad-hoc signing, not Developer ID signing or notarization. Installation is a separate opt-in step.
+Read [BUILDING](docs/BUILDING.md) before running these commands. Preparation downloads pinned inputs; compilation runs offline. Local builds use ad-hoc signing, not Developer ID signing or notarization. Installation is a separate opt-in step.
 
 ## CLI quick look
 

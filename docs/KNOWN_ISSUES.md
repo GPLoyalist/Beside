@@ -1,6 +1,6 @@
 # Developer-preview limitations
 
-- macOS arm64 is the tested product scope. The combined minimum macOS version and other OS/CPU targets are not established. A Firefox deployment target or Node requirement alone does not establish app compatibility.
+- The public source build and app checks passed on macOS 27.2.1 arm64. That bundle declares macOS 27.2.0 as its minimum; older macOS versions and other OS/CPU targets have not been tested. See the [validated build](BUILDING.md#validated-source-build). A Firefox deployment target or Node requirement alone does not establish app compatibility.
 - Builds are locally ad-hoc signed. There is no Developer ID/notarized release or configured automatic-update channel. Source-build verification and binary distribution are separate work.
 - The CLI exposes both implemented and explicitly unimplemented commands. [CLI](CLI.md) lists the unsupported surfaces; availability is not a claim of complete browser parity.
 - `page key` is not implemented. `page upload` is not implemented; no working native-picker command is provided, and privileged path injection is not supported. There is no OS keyboard automation.

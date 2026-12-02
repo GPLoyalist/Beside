@@ -1,10 +1,20 @@
 # Building Beside
 
-Run commands from the repository root. This guide describes the source-build interface; it is not evidence of a successful build on your machine.
+Run commands from the repository root.
+
+## Validated source build
+
+Revision `7eb2ac2693c88e401d0189f21b3d742f3e1e7fd8` completed `python3.12 build/beside.py run product --jobs 2` on 2026-12-02 UTC, on macOS 27.2.1 (`26B131`), Apple Silicon. Preparation used fresh generated paths in the public checkout and existing pinned Docker images; no private development dependency tree, runtime, object files or app output was copied in. This was not a newly provisioned Mac.
+
+The resulting app passed the distribution checks, all 37 LaunchServices checks and all 280 headless checks. These cover app launch, the compiled panel, browser operations, the bundled CLI and clean shutdown using disposable synthetic profiles. Code-signing checks ran on the macOS host outside a sandbox. Actual account authentication, live model inference and human visual review were outside this run; the installed app was not replaced.
+
+The generated bundle records `LSMinimumSystemVersion` as `27.2.0`, calculated from its bundled Mach-O binaries: the browser targets 11.0, Node targets 13.5, and the locally compiled credential helper targets 27.2. This is an artifact requirement, not proof of successful execution on every OS at or above that version; only macOS 27.2.1 was tested. Inspect the value in your own generated `Contents/Info.plist`. Do not infer the whole app's compatibility from Firefox's 11.0 deployment target alone.
+
+Build and verification receipts remain local under `.local/beside-build/`; `python3.12 build/beside.py status` checks whether they still match the current inputs.
 
 ## Prerequisites
 
-- An Apple Silicon Mac running macOS. The combined app's minimum OS version has not been established. The Firefox deployment target is 11.0; the SDK version is not a runtime requirement.
+- An Apple Silicon Mac running macOS. The validated environment and resulting app requirement are listed above. The locally compiled helper can affect the combined app's minimum OS version; the SDK version is not a runtime requirement.
 - Python 3.12.x available as `python3.12`, Docker Desktop with a working Linux arm64 engine, and Xcode command-line tools for the macOS credential helper and signing tools.
 - Network access during input preparation, and substantial space for source archives, extracted Firefox sources, toolchains, SDK, dependency trees and object files. A reliable minimum free-disk figure has not been measured.
 - Enough Docker memory for native compilation. An earlier non-LTO two-job build used about 5.3 GB; this is an observation, not a total host RAM requirement. Leave headroom for macOS and Docker. `--jobs N` limits compilation concurrency.
