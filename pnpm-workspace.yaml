@@ -1,0 +1,23 @@
+# Supply-chain policy for pnpm 10.33.0; no age/trust exclusions.
+minimumReleaseAge: 20160
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+ignoreScripts: true
+strictDepBuilds: true
+allowBuilds:
+  '@google/genai@2.21.0': false
+  'protobufjs@7.6.6': false
+  'esbuild@0.28.2': false
+verifyStoreIntegrity: true
+strictStorePkgContentCheck: true
+sideEffectsCache: false
+packageImportMethod: copy
+extendNodePath: false
+saveExact: true
+managePackageManagerVersions: false
+packageManagerStrict: true
+packageManagerStrictVersion: true
+verifyDepsBeforeRun: error
+updateNotifier: false
+storeDir: .local/pnpm-store
+cacheDir: .local/pnpm-cache

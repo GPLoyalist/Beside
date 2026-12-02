@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "scope": "macOS arm64 standalone source build; ad-hoc local signing, not a binary release",
+  "node": {
+    "version": "24.22.1",
+    "platform": "darwin-arm64",
+    "archiveUrl": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.gz",
+    "archiveSha256": "89c682593d76cd44233fa53b1563264e7de9cbb189cad169135c5b4fadfbc0a7",
+    "executableSha256": "6f32069480ec14d52b6d7b1f3c7124cfbbc46203abf5ddf5c65b127435f3f329",
+    "teamIdentifier": "HX7739G8FX",
+    "runtimePayload": "bin/node only; npm, npx and corepack not required by the app"
+  },
+  "firefox": {
+    "version": "157.0.1",
+    "archiveUrl": "https://archive.mozilla.org/pub/firefox/releases/157.0.1/mac/en-US/Firefox%20157.0.1.dmg",
+    "archiveSha256": "40a0a649120635460256dae9ad63e40377f77326cbc9c449a5d0a1d7f5dd7982",
+    "executableSha256": "6b6bf4e3225fe3059b71cade6c89585680b5d818ff67a7c954d77be453798921",
+    "teamIdentifier": "43AQ936H96",
+    "role": "Existing development browser; bundled native libraries are fixed by the distribution artifact"
+  },
+  "python": {
+    "version": "3.12.10",
+    "role": "Host orchestration prerequisite: Python 3.12.x on PATH; preferred patch shown in version",
+    "externalPackages": [],
+    "distributionArtifactPinned": false
+  },
+  "javascript": {
+    "lockfile": "pnpm-lock.yaml",
+    "sha256": "645a716f4cc2396610aec96c3858b3764ce322885bbebdee3848a595dc429af5",
+    "lockedEntries": 117,
+    "installationEntriesWithoutOptional": 91,
+    "ignoreScripts": true,
+    "omit": [
+      "optional"
+    ],
+    "allowedInstallScripts": [],
+    "packageManager": "pnpm@10.33.0",
+    "migration": {
+      "source": "package-lock.json",
+      "identitiesAndIntegritiesEqual": true,
+      "entries": 117
+    },
+    "packageManagerTreeSha256": "8497415d6909d48ce152a5fe43f7c799e47170677e810781f60eaf83b1cff000",
+    "packageManagerHashSource": "Existing pnpm 10.33.0 tree, matched against the preserved dependency-preparation tool copy; file bytes, executable bits and links. No version change.",
+    "packageManagerArchive": {
+      "url": "https://registry.npmjs.org/pnpm/-/pnpm-10.33.0.tgz",
+      "sha256": "bfcc1bcbad279b13a516c446a75b3c58b6904b45d57a1951411015e50b751a80",
+      "integrity": "sha512-EFaLtKavtYyes2MNqQzJUWQXq+vT+rvmc58K55VyjaFJHp21pUTHatjrdXD1xLs9bGN7LLQb/c20f6gjyGSTGQ==",
+      "equivalence": "Official archive extracted offline matches packageManagerTreeSha256 exactly (bytes, executable bits, links)."
+    }
+  },
+  "checksOnly": {
+    "dockerImage": "node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402",
+    "role": "Existing isolated compatibility checks, not the macOS runtime"
+  },
+  "enforcement": "scripts/dev.py verifies binary and lock hashes before launch. Frozen dependency graph; lifecycle scripts disabled."
+}

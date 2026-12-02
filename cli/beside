@@ -1,0 +1,31 @@
+#!/bin/sh
+# Beside CLI launcher. Runs cli/beside.mjs with the Node runtime bundled in the
+# same Beside.app payload (Contents/Resources/beside), so no system Node, npm or
+# PATH change is needed. May be symlinked from a directory on PATH.
+set -eu
+self=$0
+case $self in
+  */*) ;;
+  *) self=$(command -v -- "$self") ;;
+esac
+# Follow symlinks to the real launcher so the payload is found from any link.
+hops=0
+while [ -L "$self" ]; do
+  hops=$((hops + 1))
+  if [ "$hops" -gt 40 ]; then echo 'beside: launcher symlink loop' >&2; exit 2; fi
+  link=$(readlink -- "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname -- "$self")/$link ;;
+  esac
+done
+here=$(CDPATH= cd -P -- "$(dirname -- "$self")" && pwd -P)
+payload=$(dirname -- "$here")
+node=$payload/runtime/node/bin/node
+if [ ! -x "$node" ]; then
+  echo "beside: bundled Node runtime not found next to this launcher" >&2
+  exit 3
+fi
+# The user's Node settings are for their own projects, not this bundled runtime.
+unset NODE_OPTIONS NODE_PATH NODE_REPL_EXTERNAL_MODULE
+exec "$node" -- "$here/beside.mjs" "$@"

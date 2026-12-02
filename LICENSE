@@ -1,0 +1,23 @@
+Beside source licensing
+
+Except for the exceptions below, original Beside code is licensed under the
+GNU General Public License, version 3 or (at your option) any later version
+(SPDX: GPL-3.0-or-later). See LICENSES/GPL-3.0-or-later.txt.
+This software is provided without warranty; see the license for details.
+
+Exceptions:
+* Firefox-derived code, including upstream patch-context portions of
+  build/product_overlay.py and build/native_key_prototype.py, remains under
+  MPL-2.0. Those two patch recipe files are distributed under MPL-2.0 as a
+  conservative whole-file boundary. See LICENSES/MPL-2.0.txt. Preserve the
+  upstream notices in generated Firefox files. This is not a GPL-only
+  relicensing of Firefox or its bundled libraries.
+* Third-party packages and runtime components retain their own terms. See
+  THIRD_PARTY_NOTICES.md and the accompanying license texts.
+* The project-created branding/beside.png asset is offered under
+  GPL-3.0-or-later to the extent of rights held by the project. See
+  LICENSES/Beside-branding.txt. No exclusive-copyright assertion or
+  trademark license is made.
+
+Per-file upstream notices take precedence over this default. A dependency
+name in a lockfile does not relicense that dependency. See docs/LICENSING.md.

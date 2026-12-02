@@ -1,0 +1,59 @@
+/* Shared by browser chrome and its unprivileged conversation document.
+   Values follow Aside's globals (light/.dark): white or neutral-900 surfaces,
+   alpha-of-foreground text and hairlines, sky brand. The window itself is the
+   native macOS sidebar material; --beside-window is only its opaque fallback. */
+:root {
+  --beside-window: #ececee;
+  --beside-sidebar-fg: oklch(14.5% 0 0 / .85);
+  --beside-page: #fff;
+  --beside-surface: #fff;
+  --beside-raised: #fff;
+  --beside-fg: oklch(14.5% 0 0);
+  --beside-muted-fg: oklch(14.5% 0 0 / .55);
+  --beside-faint-fg: oklch(14.5% 0 0 / .3);
+  /* Opaque: alpha greys over the vibrant window pick up the wallpaper's hue. */
+  --beside-icon: #6e6e73;
+  --beside-muted: oklch(14.5% 0 0 / .05);
+  --beside-field: oklch(14.5% 0 0 / .05);
+  --beside-hover: oklch(14.5% 0 0 / .06);
+  --beside-pressed: oklch(14.5% 0 0 / .1);
+  --beside-selected: oklch(14.5% 0 0 / .08);
+  --beside-border: oklch(14.5% 0 0 / .1);
+  --beside-border-strong: oklch(14.5% 0 0 / .15);
+  --beside-shadow-tint: #0000000d;
+  --beside-raised-shadow: 0 0 0 .5px oklch(14.5% 0 0 / .08), 0 1px 2px oklch(0% 0 0 / .08);
+  --beside-card-shadow: 0 0 0 .5px oklch(14.5% 0 0 / .12), 0 1px 3px oklch(0% 0 0 / .05);
+  --beside-focus: oklch(68.5% .169 237.323 / .5);
+  --beside-brand: oklch(68.5% .169 237.323);
+  --beside-running: oklch(68.5% .169 237.323);
+  --beside-error: oklch(57.7% .245 27.325);
+  --beside-radius: 10px;
+  --beside-toolbar-height: 40px;
+  --beside-font: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --beside-window: #29292b;
+    --beside-sidebar-fg: oklch(98.5% 0 0 / .85);
+    --beside-page: oklch(20.5% 0 0);
+    --beside-surface: oklch(20.5% 0 0);
+    --beside-raised: oklch(98.5% 0 0 / .12);
+    --beside-fg: oklch(98.5% 0 0);
+    --beside-muted-fg: oklch(98.5% 0 0 / .55);
+    --beside-faint-fg: oklch(98.5% 0 0 / .3);
+    --beside-icon: #a1a1a6;
+    --beside-muted: oklch(98.5% 0 0 / .08);
+    --beside-field: oklch(98.5% 0 0 / .07);
+    --beside-hover: oklch(98.5% 0 0 / .07);
+    --beside-pressed: oklch(98.5% 0 0 / .12);
+    --beside-selected: oklch(98.5% 0 0 / .1);
+    --beside-border: oklch(98.5% 0 0 / .1);
+    --beside-border-strong: oklch(98.5% 0 0 / .15);
+    --beside-shadow-tint: #0000001a;
+    --beside-raised-shadow: 0 0 0 .5px oklch(98.5% 0 0 / .08);
+    --beside-card-shadow: 0 0 0 .5px oklch(98.5% 0 0 / .1), 0 1px 3px oklch(0% 0 0 / .3);
+    --beside-brand: oklch(74.6% .16 232.661);
+    --beside-running: oklch(74.6% .16 232.661);
+    --beside-error: oklch(70.4% .191 22.216);
+  }
+}

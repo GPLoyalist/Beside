@@ -1,0 +1,208 @@
+@import url("resource:///modules/BesideTheme.css");
+
+/* Aside's window: native sidebar material behind everything, the sidebar and
+   toolbar sit directly on it, and the page and the conversation float above
+   it as rounded cards. Variable names are the ones Firefox 157 consumes. */
+:root[beside-shell] {
+  --toolbox-background-color: var(--beside-window);
+  --toolbox-background-color-inactive: var(--beside-window);
+  --toolbox-text-color: var(--beside-sidebar-fg);
+  --toolbox-text-color-inactive: var(--beside-sidebar-fg);
+  --toolbar-background-color: transparent;
+  --toolbar-text-color: var(--beside-sidebar-fg);
+  --toolbar-field-background-color: var(--beside-field);
+  --toolbar-field-background-color-focus: var(--beside-surface);
+  --toolbar-field-border-color: transparent;
+  --toolbar-field-text-color: var(--beside-fg);
+  --toolbar-field-text-color-focus: var(--beside-fg);
+  --toolbarbutton-background-color-hover: var(--beside-hover);
+  --toolbarbutton-background-color-active: var(--beside-pressed);
+  --toolbarbutton-outline-color-selected: transparent;
+  --toolbarbutton-border-radius: 8px;
+  --sidebar-background-color: transparent;
+  --sidebar-text-color: var(--beside-sidebar-fg);
+  --sidebar-border-color: var(--beside-border);
+  --tab-background-color-hover: var(--beside-hover);
+  --tab-background-color-selected: var(--beside-raised);
+  --tab-text-color-selected: var(--beside-fg);
+  --tab-box-shadow-selected: var(--beside-raised-shadow);
+  --tab-border-radius: 8px;
+  --tab-min-height: 32px;
+  /* Nova draws the selected tab with a violet→orange gradient border. */
+  --tab-border-color-accent: linear-gradient(transparent, transparent);
+  --beside-sidebar-width: 280px;
+  color-scheme: light dark;
+}
+/* Swap Firefox's titlebar material for the behind-window sidebar material
+   (Finder/Aside). Elsewhere the opaque --toolbox-background-color applies. */
+@media (-moz-platform: macos) and (-moz-native-theme) {
+  :root[beside-shell][customtitlebar]:not([lwtheme], [macOSNativeFullscreen]) body::after {
+    -moz-default-appearance: -moz-sidebar;
+    appearance: auto;
+  }
+}
+:root[beside-shell] :is(#navigator-toolbox, #browser, #sidebar-container, #sidebar-launcher-splitter) {
+  background: transparent;
+}
+:root[beside-shell] #navigator-toolbox { border-bottom: 0; }
+:root[beside-shell] #PersonalToolbar,
+:root[beside-shell] #firefox-view-button,
+/* Firefox's account, its own AI window and tab-list buttons duplicate Beside's
+   profile, conversation and vertical tabs. */
+:root[beside-shell] :is(#fxa-toolbar-menu-button, #ai-window-toggle, #smartwindow-group-tabs-button, #alltabs-button),
+:root[beside-shell] :is(#tabs-newtab-button, #vertical-tabs-newtab-button),
+:root[beside-shell] #nav-bar .titlebar-spacer { display: none !important; }
+
+/* Toolbar row: window controls and the sidebar toggle sit above the sidebar
+   column; navigation starts where the page card starts. */
+:root[beside-shell] #nav-bar {
+  min-height: var(--beside-toolbar-height);
+  margin-inline-start: max(132px, var(--beside-sidebar-width));
+  padding-inline-end: 6px;
+  background: transparent; border: 0; box-shadow: none;
+}
+:root[beside-shell] #nav-bar .titlebar-buttonbox-container {
+  position: fixed; inset-inline-start: 2px; top: 0; height: var(--beside-toolbar-height);
+}
+:root[beside-shell] #sidebar-button {
+  position: fixed; top: calc((var(--beside-toolbar-height) - 32px) / 2); margin: 0;
+  left: max(92px, calc(var(--beside-sidebar-width) - 40px));
+}
+:root[beside-shell] .toolbarbutton-1 { color: var(--beside-icon); }
+:root[beside-shell] .toolbarbutton-1:not([disabled]):hover { color: var(--beside-fg); }
+/* Panel toggles show their state in the icon, not a held-down background. */
+:root[beside-shell] :is(#sidebar-button, #beside-panel-button)[checked]:not(:hover) > .toolbarbutton-icon { background-color: transparent; }
+:root[beside-shell] #urlbar-background { border-radius: 8px; }
+:root[beside-shell] #urlbar:not([focused], [open]) #urlbar-background { box-shadow: none; }
+#beside-panel-button { list-style-image: url("chrome://browser/skin/sidebar-collapsed-right.svg"); }
+#beside-panel-button[checked="true"] { list-style-image: url("chrome://browser/skin/sidebar-expanded-right.svg"); }
+
+/* Wide conversation: the toolbar shows the conversation title instead of the address. */
+#beside-workspace-title {
+  display: none; align-items: center; min-width: 0; flex: 1; padding: 0 10px;
+  font: 500 13px var(--beside-font); color: var(--beside-fg);
+}
+#beside-workspace-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[beside-view="full"] #beside-workspace-title { display: flex; }
+:root[beside-view="full"] :is(#urlbar-container, #back-button, #forward-button, #stop-reload-button) { display: none; }
+
+/* Floating page and conversation cards. */
+:root[beside-shell] #tabbrowser-tabbox {
+  overflow: clip; margin-block-end: 8px; margin-inline-end: 8px; border-radius: var(--beside-radius);
+  background: var(--beside-surface); box-shadow: var(--beside-card-shadow);
+}
+:root[beside-view="side"] #tabbrowser-tabbox { margin-inline-end: 0; }
+:root[beside-shell] #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+  border: 0 !important; border-radius: 0 !important; outline: none !important; box-shadow: none !important;
+}
+#beside-conversation-pane {
+  min-width: 300px; max-width: 800px; flex: 0 0 auto; overflow: clip; margin-block-end: 8px; margin-inline-end: 8px;
+  background: var(--beside-surface); color: var(--beside-fg);
+  border-radius: var(--beside-radius); box-shadow: var(--beside-card-shadow);
+}
+#beside-conversation-pane[hidden], #beside-conversation-splitter[hidden] { display: none !important; }
+#beside-conversation-browser { min-width: 0; min-height: 0; }
+#beside-conversation-status {
+  margin: auto; max-width: 28ch; padding: 24px; text-align: center;
+  color: var(--beside-muted-fg); font: 13px/1.6 var(--beside-font);
+}
+#beside-conversation-splitter {
+  flex: 0 0 8px; position: relative; background: transparent; cursor: col-resize; touch-action: none;
+  -moz-window-dragging: no-drag;
+}
+#beside-conversation-splitter::after {
+  content: ""; position: absolute; inset: 14px 3px; border-radius: 2px; transition: background-color .15s;
+}
+#beside-conversation-splitter:hover::after,
+#beside-conversation-splitter:focus-visible::after { background: var(--beside-border-strong); }
+#beside-conversation-splitter:focus-visible { outline: none; }
+/* Full view hides pages the way tabpanels hides background tabs: still laid out,
+   just not painted or hit. A remote <browser> without a frame is never shown, so
+   a task tab opened from the wide conversation would never finish loading. */
+:root[beside-view="full"] #tabbrowser-tabbox {
+  position: fixed; inset-block: var(--beside-toolbar-height) 8px; inset-inline: var(--beside-sidebar-width) 8px;
+  margin: 0; -moz-subtree-hidden-only-visually: 1;
+}
+:root[beside-view="full"] #beside-conversation-pane { flex: 1 1 0; width: auto !important; max-width: none; }
+
+/* Sidebar: Aside section headers and rows on the window material. */
+#beside-navigation {
+  box-sizing: border-box; width: 100%; min-width: 0; flex: none; padding: 2px 8px 4px;
+  color: var(--beside-sidebar-fg); font: 13px/1.35 var(--beside-font); -moz-window-dragging: no-drag;
+}
+:is(#beside-navigation, #beside-tab-heading, #beside-footer),
+:is(#beside-navigation, #beside-tab-heading, #beside-footer) * { box-sizing: border-box; }
+:where(#beside-navigation, #beside-tab-heading, #beside-footer) button {
+  appearance: none; margin: 0; padding: 0; border: 0; border-radius: 8px; min-width: 0;
+  font: inherit; color: inherit; background: transparent; text-align: start; cursor: default;
+}
+:where(#beside-navigation, #beside-tab-heading, #beside-footer) button:hover { background: var(--beside-hover); }
+:where(#beside-navigation, #beside-tab-heading, #beside-footer) button:hover:active { background: var(--beside-pressed); }
+:where(#beside-navigation, #beside-tab-heading, #beside-footer) button:focus-visible { outline: 2px solid var(--beside-focus); outline-offset: -2px; }
+.beside-nav-action, .beside-chat-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; }
+.beside-nav-icon { display: inline-flex; width: 16px; height: 16px; flex: none; align-items: center; justify-content: center; color: var(--beside-icon); }
+.beside-nav-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.beside-nav-icon img { width: 16px; height: 16px; border-radius: 3px; }
+.beside-nav-label, .beside-chat-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.beside-nav-section {
+  display: flex; align-items: center; gap: 4px; height: 26px; margin-top: 10px; padding: 0 8px;
+  color: var(--beside-muted-fg); font-size: 11px; font-weight: 600; letter-spacing: .01em;
+}
+.beside-nav-section > span { flex: 1; }
+.beside-nav-section button { height: 22px; margin-inline: -6px; padding: 0 6px; border-radius: 6px; color: inherit; font-weight: inherit; }
+.beside-nav-section button:hover { color: var(--beside-fg); }
+.beside-nav-section #beside-history-all { margin-inline: auto -6px; font-weight: 500; }
+#beside-history-list { overflow: hidden auto; max-height: min(30vh, 260px); scrollbar-width: thin; }
+.beside-chat-status { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.beside-chat-status::before { content: ""; box-sizing: border-box; width: 6px; height: 6px; border-radius: 50%; }
+.beside-chat-row[data-status="running"] .beside-chat-status::before {
+  width: 11px; height: 11px; border: 1.5px solid color-mix(in srgb, var(--beside-running) 25%, transparent);
+  border-top-color: var(--beside-running); animation: beside-spin .8s linear infinite;
+}
+.beside-chat-row[data-status="errored"] .beside-chat-status::before { background: var(--beside-error); }
+.beside-chat-row[data-status="interrupted"] .beside-chat-status::before { box-shadow: inset 0 0 0 1px var(--beside-icon); }
+@keyframes beside-spin { to { rotate: 360deg; } }
+.beside-nav-empty { padding: 6px 8px; color: var(--beside-muted-fg); font-size: 12px; }
+/* The open conversation is a raised row only when it owns the work area; beside
+   a page it is a quiet selection, and the selected tab keeps the raised row. */
+:root[beside-view="full"] #beside-navigation :is(.beside-chat-row, #beside-new-chat)[aria-current="true"] {
+  background: var(--beside-raised); box-shadow: var(--beside-raised-shadow); color: var(--beside-fg);
+}
+:root[beside-view="side"] #beside-navigation .beside-chat-row[aria-current="true"] { background: var(--beside-selected); }
+:root[beside-view="full"] { --tab-background-color-selected: transparent; --tab-box-shadow-selected: none; }
+:root[beside-shell] .tab-background { border-radius: 8px; }
+/* AI task groups read as a quiet section label; the group line keeps the color. */
+:root[beside-shell] tab-group {
+  --tab-group-background-color: transparent !important;
+  --tab-group-background-color-hover: var(--beside-hover) !important;
+  --tab-group-text-color: var(--beside-muted-fg) !important;
+}
+:root[beside-shell] .tab-group-label { text-align: start; font-size: 11px; padding-inline: 8px; }
+
+.beside-bookmark-items { border-radius: 8px; }
+.beside-bookmark-items[data-drop] { background: var(--beside-hover); outline: 1.5px dashed var(--beside-border-strong); outline-offset: -1.5px; }
+#beside-bookmarks-all { color: var(--beside-muted-fg); }
+
+#beside-tab-heading { padding: 0 8px 2px; color: var(--beside-sidebar-fg); font: 13px/1.35 var(--beside-font); }
+#beside-footer {
+  display: flex; align-items: center; gap: 2px; flex: none; padding: 8px 10px 10px;
+  color: var(--beside-sidebar-fg); font: 13px var(--beside-font); -moz-window-dragging: no-drag;
+}
+#beside-footer #beside-profile {
+  display: grid; place-items: center; width: 26px; height: 26px; margin-inline-end: auto; padding: 0;
+  border-radius: 50%; background: var(--beside-pressed); color: var(--beside-fg); font-size: 12px; font-weight: 600; text-align: center;
+}
+#beside-footer #beside-profile:hover { background: var(--beside-border-strong); }
+#beside-footer .beside-nav-action { width: 28px; height: 28px; padding: 0; justify-content: center; }
+#beside-footer .beside-nav-label { display: none; }
+
+sidebar-main:not([expanded]) #beside-navigation, sidebar-main:not([expanded]) #beside-tab-heading { padding-inline: 4px; }
+sidebar-main:not([expanded]) .beside-nav-action { justify-content: center; padding: 0; }
+sidebar-main:not([expanded]) :is(.beside-nav-label, .beside-nav-section, .beside-bookmarks, #beside-history-list) { display: none; }
+sidebar-main:not([expanded]) #beside-footer { flex-direction: column; gap: 6px; padding: 8px 4px; }
+sidebar-main:not([expanded]) #beside-footer :is(#beside-settings, #beside-search) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #beside-conversation-splitter::after { transition: none; }
+  .beside-chat-row[data-status="running"] .beside-chat-status::before { animation: none; }
+}

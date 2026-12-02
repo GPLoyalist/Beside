@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beside</title><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+  <header class="chat-header">
+    <button id="history-toggle" type="button" class="chat-title" aria-label="대화 목록 열기" aria-haspopup="dialog" aria-controls="history-dialog" aria-expanded="false"><span id="chat-title" data-empty="true">새 대화</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+    <div class="header-actions">
+      <button id="new" type="button" class="icon-button" aria-label="새 대화" title="새 대화"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"/><path d="M17.6 3.4a2 2 0 0 1 2.9 2.9L12.3 14.5 9 15.4l.9-3.3Z"/></svg></button>
+      <button id="settings-toggle" type="button" class="icon-button" aria-label="모델 연결 설정" title="모델 연결 설정" aria-haspopup="dialog" aria-controls="settings-dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 17h3M11 17h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      <button id="panel-expand" type="button" class="icon-button" aria-label="대화 펼치기" title="대화 펼치기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>
+      <button id="panel-hide" type="button" class="icon-button" aria-label="대화 접기" title="대화 접기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M14 4v16m-5-11 3 3-3 3"/></svg></button>
+    </div>
+  </header>
+
+  <dialog id="history-dialog" class="layer menu history-menu" aria-label="대화 목록">
+    <nav id="history" class="menu-body" aria-label="저장된 대화" hidden></nav>
+  </dialog>
+
+  <dialog id="model-picker" class="layer menu model-menu" aria-label="모델 선택">
+    <div class="menu-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="model-search" type="search" placeholder="모델 검색" aria-label="모델 검색" autocomplete="off" spellcheck="false"></div>
+    <p id="model-picker-note" class="menu-note" hidden></p>
+    <div id="model-list" class="menu-body" role="menu" aria-label="모델"></div>
+    <p id="reasoning-note" class="menu-note" hidden></p>
+    <div class="menu-footer"><button id="model-settings" type="button" class="text-button">연결 설정</button></div>
+  </dialog>
+  <!-- Aside's Effort menu: only the levels the selected model takes. -->
+  <dialog id="reasoning-picker" class="layer menu reasoning-menu" aria-label="추론 강도">
+    <div class="menu-label">추론 강도</div>
+    <div id="reasoning-list" class="menu-body" role="menu" aria-label="추론 강도"></div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="layer sheet" aria-labelledby="settings-title">
+    <nav class="settings-nav" aria-label="설정 항목"><h2>설정</h2><span>모델</span><button type="button" data-settings-section="chatgpt-settings" aria-current="true">ChatGPT 계정</button><button type="button" data-settings-section="api-settings">API 키</button><button type="button" data-settings-section="local-settings">로컬 · 호환 API</button><span>대화</span><button type="button" data-settings-section="chat-settings">응답 중 메시지</button><span id="feature-nav" hidden>기능</span><button type="button" id="password-nav" data-settings-section="password-settings" hidden>비밀번호</button><span>브라우저</span><button type="button" id="browser-settings">일반 설정 ↗</button></nav>
+    <div class="sheet-header"><h2 id="settings-title">모델 연결</h2><button type="button" class="icon-button" data-close="settings-dialog" aria-label="설정 닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <section id="settings" class="sheet-body" hidden>
+      <fieldset id="chatgpt-settings" class="settings-card"><legend>ChatGPT 구독</legend>
+        <p class="section-hint">ChatGPT 계정으로 로그인하면 구독에 포함된 모델을 쓸 수 있어요. 사용량과 한도는 구독 플랜을 따라요.</p>
+        <p id="auth-status" role="status">연결 상태 확인 중…</p>
+        <label id="auth-profile-row" hidden>계정<select id="auth-profile" aria-label="ChatGPT 연결 계정"></select></label>
+        <div class="auth-actions"><button id="auth-login" type="button" class="primary-button">Continue with ChatGPT</button><button id="auth-cancel" type="button" hidden>로그인 취소</button></div>
+        <div id="auth-manage" class="auth-actions secondary-actions" hidden><button id="auth-reconnect" type="button">다시 로그인</button><button id="auth-models" type="button">모델 새로고침</button><button id="auth-logout" type="button">연결 해제</button></div>
+        <a class="settings-link" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">ChatGPT 사용량 관리</a>
+      </fieldset>
+      <fieldset id="api-settings" class="settings-card"><legend>API 키</legend>
+        <p class="section-hint">OpenAI, Anthropic 같은 제공자의 API 모델을 쓰려면 그 제공자의 키를 넣어 주세요.</p>
+        <form id="key-form">
+          <label>제공자<select id="key-provider" aria-label="API 키 제공자"></select></label>
+          <label>API 키<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="키를 붙여넣으세요"></label>
+          <button class="primary-button">키 저장</button><button id="key-remove" type="button">저장된 키 삭제</button>
+        </form>
+        <small id="key-note">키는 macOS Keychain에 저장해요.</small>
+      </fieldset>
+      <fieldset id="local-settings" class="settings-card"><legend>로컬 · 호환 API</legend>
+        <p class="section-hint">실행 중인 OpenAI 호환 서버의 API 주소와 모델 이름을 입력하세요. 대화는 이 주소로 전송돼요.</p>
+        <form id="local-form">
+          <label>API 주소<input id="local-url" type="url" required placeholder="http://127.0.0.1:11434/v1" autocomplete="off"></label>
+          <label>모델 이름<input id="local-model" required placeholder="서버의 모델 이름" autocomplete="off"></label>
+          <label>API 키 (선택)<input id="local-key" type="password" autocomplete="off" spellcheck="false"></label>
+          <button class="primary-button">모델 추가</button>
+        </form>
+        <div id="local-connections"></div>
+        <small id="local-note">모델 설치나 자동 탐색 없이 지정한 서버에 연결해요.</small>
+      </fieldset>
+      <!-- Aside's Follow-up behavior: what a message sent while a response runs does. -->
+      <fieldset id="chat-settings" class="settings-card"><legend>응답 중 보낸 메시지</legend>
+        <p class="section-hint">대기열: 지금 응답이 끝난 뒤 순서대로 보내요. 방향 전환: 진행 중인 응답의 다음 단계 전에 전달해 바로 반영하게 해요.</p>
+        <label>보내는 방식<select id="follow-up" aria-label="응답 중 보낸 메시지"></select></label>
+      </fieldset>
+      <button id="settings-models" type="button" class="text-button">모델 선택 열기</button>
+      <!-- Aside Password settings over Firefox's login manager; values stay in the browser. -->
+      <section id="password-settings" class="settings-card settings-page" aria-label="비밀번호" hidden>
+        <div class="settings-section">
+          <h3>비밀번호 관리자</h3>
+          <div class="settings-group">
+            <div class="settings-row"><div class="row-text"><h4 id="pw-enabled-title">기본 비밀번호 관리자 사용</h4><p>Beside에 내장된 비밀번호 관리자로 저장하고 채워요</p></div>
+              <div class="row-control"><input id="pw-enabled" type="checkbox" role="switch" class="switch" aria-labelledby="pw-enabled-title"></div></div>
+          </div>
+        </div>
+        <div id="pw-locked" class="settings-section" hidden>
+          <h3>Beside 비밀번호 관리자</h3>
+          <div class="settings-group">
+            <div class="settings-row"><div class="row-text"><h4>비밀번호 관리자가 잠겨 있어요</h4><p>설정을 관리하려면 잠금을 풀어 주세요</p></div>
+              <div class="row-control"><button id="pw-unlock" type="button" class="row-button">잠금 해제</button></div></div>
+          </div>
+        </div>
+        <div id="pw-sections" hidden>
+          <div class="settings-section">
+            <h3>일반</h3>
+            <div class="settings-group">
+              <div class="settings-row"><div class="row-text"><h4>잠금 비밀번호</h4><p id="pw-password-desc"></p></div>
+                <div class="row-control"><button id="pw-password-set" type="button" class="row-button">설정</button><button id="pw-password-change" type="button" class="row-button">변경</button><button id="pw-password-remove" type="button" class="row-button">해제</button></div></div>
+              <div id="pw-autolock-row" class="settings-row"><div class="row-text"><h4 id="pw-autolock-title">자동 잠금</h4><p>잠금을 푼 뒤 정한 시간이 지나면 다시 잠가요</p></div>
+                <div class="row-control"><select id="pw-autolock" aria-labelledby="pw-autolock-title"><option value="15">15분</option><option value="60">1시간</option><option value="240">4시간</option><option value="480">8시간</option><option value="1440">1일</option><option value="10080">1주</option><option value="-1">안 함</option></select></div></div>
+              <div id="pw-touchid-row" class="settings-row"><div class="row-text"><h4 id="pw-touchid-title">Touch ID로 잠금 해제</h4><p>Touch ID나 Mac 암호로 잠금을 풀어요</p></div>
+                <div class="row-control"><input id="pw-touchid" type="checkbox" role="switch" class="switch" aria-labelledby="pw-touchid-title"></div></div>
+            </div>
+            <div class="settings-group">
+              <div class="settings-row"><div class="row-text"><h4 id="pw-agent-title">AI 에이전트 접근 정책</h4><p>AI 에이전트가 저장된 로그인으로 로그인할 수 있는 때를 정해요</p></div>
+                <div class="row-control"><select id="pw-agent" aria-labelledby="pw-agent-title"><option value="always">항상 허용</option><option value="while-unlocked">잠금 해제 중</option><option value="never">허용 안 함</option></select></div></div>
+              <div id="pw-verify-row" class="settings-row"><div class="row-text"><h4 id="pw-verify-title">주기적 비밀번호 확인</h4><p>주기마다 Touch ID 대신 잠금 비밀번호로 잠금을 풀어요</p></div>
+                <div class="row-control"><select id="pw-verify" aria-labelledby="pw-verify-title"><option value="0">끔</option><option value="14">14일</option><option value="30">30일</option><option value="90">90일</option></select></div></div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>데이터 관리</h3>
+            <div class="settings-group">
+              <button id="pw-open-list" type="button" class="settings-row row-action"><span class="row-text"><span class="row-title">저장된 비밀번호</span><span id="pw-count" class="row-desc"></span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button>
+              <button id="pw-import" type="button" class="settings-row row-action"><span class="row-text"><span class="row-title">가져오기</span><span class="row-desc">다른 브라우저나 CSV 파일에서 비밀번호를 가져와요</span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button>
+              <button id="pw-export" type="button" class="settings-row row-action"><span class="row-text"><span class="row-title">내보내기</span><span class="row-desc">저장된 비밀번호를 CSV 파일로 저장해요</span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>자동 채우기</h3>
+            <div class="settings-group">
+              <div class="settings-row"><div class="row-text"><h4 id="pw-autofill-title">자동 채우기 사용</h4><p>로그인 양식을 열면 저장된 비밀번호를 바로 채워요</p></div>
+                <div class="row-control"><input id="pw-autofill" type="checkbox" role="switch" class="switch" aria-labelledby="pw-autofill-title"></div></div>
+              <div id="pw-submit-row" class="settings-row"><div class="row-text"><h4 id="pw-submit-title">자동 채우기 후 제출</h4><p>추천에서 고른 로그인을 채운 뒤 바로 제출해요</p></div>
+                <div class="row-control"><input id="pw-submit" type="checkbox" role="switch" class="switch" aria-labelledby="pw-submit-title"></div></div>
+              <div class="settings-row"><div class="row-text"><h4 id="pw-private-title">사생활 보호 창에서 끄기</h4><p>사생활 보호 창에서는 자동 채우기, 추천, 저장 제안을 보여 주지 않아요</p></div>
+                <div class="row-control"><input id="pw-private" type="checkbox" role="switch" class="switch" aria-labelledby="pw-private-title"></div></div>
+            </div>
+            <div id="pw-autofill-more" class="settings-group">
+              <div class="settings-row"><div class="row-text"><h4 id="pw-match-title">URL 일치 방식</h4></div>
+                <div class="row-control"><select id="pw-match" aria-labelledby="pw-match-title"><option value="domain">도메인</option><option value="host">호스트</option></select></div></div>
+              <div class="settings-row"><div class="row-text"><h4 id="pw-insecure-title">보안되지 않은 사이트에서 허용</h4><p>HTTP 사이트에서도 저장된 비밀번호를 바로 채워요</p></div>
+                <div class="row-control"><input id="pw-insecure" type="checkbox" role="switch" class="switch" aria-labelledby="pw-insecure-title"></div></div>
+              <details id="pw-excluded-details" class="row-details">
+                <summary class="settings-row"><span class="row-text"><span class="row-title">제외한 사이트</span><span class="row-desc">이 사이트에서는 자동 채우기와 저장 제안을 꺼요</span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
+                <form id="pw-exclude-form" class="exclude-form"><input id="pw-exclude-input" placeholder="example.com" aria-label="제외할 사이트" autocomplete="off" spellcheck="false"><button type="submit" class="row-button">추가</button></form>
+                <ul id="pw-excluded" class="exclude-list" aria-label="제외한 사이트 목록"></ul>
+              </details>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>위험 구역</h3>
+            <div class="settings-group">
+              <div class="settings-row"><div class="row-text"><h4>저장된 비밀번호 모두 삭제</h4><p>저장된 로그인과 비밀번호를 모두 지워요</p></div>
+                <div class="row-control"><button id="pw-clear" type="button" class="row-button destructive">삭제</button></div></div>
+            </div>
+          </div>
+        </div>
+        <p id="pw-status" class="settings-status" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+  </dialog>
+
+  <dialog id="pw-confirm" class="layer notice" aria-labelledby="pw-confirm-title">
+    <h2 id="pw-confirm-title">기본 비밀번호 관리자를 끌까요?</h2>
+    <p>Beside가 비밀번호를 저장하거나 채우지 않아요. 나중에 이 설정에서 다시 켤 수 있어요.</p>
+    <div class="notice-actions"><button id="pw-confirm-cancel" type="button" class="row-button">취소</button><button id="pw-confirm-ok" type="button" class="row-button destructive">끄기</button></div>
+  </dialog>
+
+  <!-- Aside's "Send message?" for a paused queue. -->
+  <dialog id="queue-confirm" class="layer notice" aria-labelledby="queue-confirm-title">
+    <h2 id="queue-confirm-title">멈춘 대기 메시지가 있어요</h2>
+    <p id="queue-confirm-text"></p>
+    <div class="notice-actions"><button id="queue-confirm-cancel" type="button" class="row-button">취소</button><span class="notice-group"><button id="queue-confirm-clear" type="button" class="row-button destructive">목록 지우기</button><button id="queue-confirm-send" type="button" class="primary-button">보내기</button></span></div>
+  </dialog>
+
+  <dialog id="plan-notice" class="layer notice" aria-labelledby="plan-notice-title">
+    <h2 id="plan-notice-title">ChatGPT 구독을 사용해요</h2>
+    <p>Beside의 ChatGPT 요청에는 계정의 구독과 사용량 설정이 적용돼요. 사용량과 한도는 ChatGPT 설정에서 관리할 수 있어요.</p>
+    <div class="notice-actions"><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">사용량 관리</a><button id="plan-notice-ok" type="button" class="primary-button">확인</button></div>
+  </dialog>
+
+  <section id="conversation-hub" hidden aria-label="모든 대화">
+    <header class="hub-header"><h1>모든 대화</h1>
+      <div class="hub-actions">
+        <div class="hub-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="hub-search" type="search" placeholder="대화 검색" aria-label="대화 검색" autocomplete="off" spellcheck="false"></div>
+        <span class="select-wrap"><select id="hub-sort" aria-label="대화 정렬"><option value="recent">최근 순</option><option value="oldest">오래된 순</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></span>
+        <button id="hub-layout" type="button" class="icon-button" aria-label="목록 보기" title="목록 보기" aria-pressed="false"><svg class="icon-list" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><svg class="icon-grid" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      </div>
+    </header>
+    <div id="hub-cards"></div><p id="hub-empty" hidden>저장된 대화가 없어요.</p>
+  </section>
+  <div class="conversation-body">
+    <main id="messages" aria-label="대화 내용"></main>
+    <button id="jump-latest" type="button" aria-label="최근 답변으로 이동" title="최근 답변으로 이동" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
+  </div>
+
+  <footer class="chat-footer">
+    <div id="composer-options" popover><button id="composer-files" type="button" title="이미지(PNG·JPEG·GIF·WebP), PDF, 텍스트·코드 파일">사진 및 파일 업로드<small>이미지 · PDF · 텍스트</small></button><button id="composer-compact" type="button" title="앞부분을 이 대화의 모델로 요약하고, 이후 질문에는 요약과 최근 대화만 보내요">대화 요약해 줄이기<small>/compact</small></button><button id="composer-new" type="button">새 대화</button><button id="composer-model" type="button">모델 선택</button><button id="composer-settings" type="button">모델 연결 설정</button></div>
+    <!-- @ chooser: open tabs of this window; only the one picked becomes readable. -->
+    <div id="tab-menu" class="tab-menu" role="listbox" aria-label="열린 탭" hidden></div>
+    <!-- Picked files go to the conversation service, which checks their bytes. -->
+    <input id="file-input" type="file" multiple hidden tabindex="-1" aria-hidden="true">
+    <!-- Messages sent while a response runs, until each is delivered (Aside's queue). -->
+    <section id="queue" class="queue-card" aria-label="보낼 메시지" hidden><div id="queue-held" class="queue-held" hidden><span id="queue-held-text"></span><button id="queue-resume" type="button" class="notice-button">이어 보내기</button></div><div id="queue-list" role="list"></div></section>
+    <form id="composer" class="composer-card">
+      <div id="composer-attachments" class="composer-attachments" role="list" aria-label="첨부" hidden></div>
+      <button type="button" id="composer-plus" class="icon-button" popovertarget="composer-options" aria-label="대화 옵션"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <textarea id="prompt" aria-label="메시지" placeholder="무엇을 도와드릴까요?" rows="1" aria-autocomplete="list" aria-controls="tab-menu" aria-expanded="false"></textarea>
+      <div class="send-actions">
+        <button id="stop" type="button" class="send-button" aria-label="응답 중단" title="응답 중단" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="filled" x="8" y="8" width="8" height="8" rx="1.5"/></svg></button>
+        <button id="send" type="submit" class="send-button" aria-label="메시지 보내기" title="보내기 (↵)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5v-13M6.5 11 12 5.5l5.5 5.5"/></svg></button>
+      </div>
+    </form>
+    <div class="composer-notices">
+      <div id="connection-notice" hidden><p id="connection-notice-text"></p><button id="subscription-new" type="button" class="notice-button" hidden>ChatGPT로 새 대화</button><button id="notice-action" type="button" class="notice-button" hidden></button></div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="composer-footer">
+      <p class="model-context"><span id="model-origin">모델 연결 확인 중</span><span id="plan-usage" hidden> · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">사용량</a></span></p>
+      <button id="model-toggle" type="button" class="model-trigger" aria-label="모델 선택 열기" aria-haspopup="dialog" aria-controls="model-picker" aria-expanded="false"><span id="model-label">모델 선택</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <button id="reasoning-toggle" type="button" class="model-trigger reasoning-trigger" aria-label="추론 강도 선택 열기" aria-haspopup="dialog" aria-controls="reasoning-picker" aria-expanded="false" hidden><span id="reasoning-label"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+    </div>
+  </footer>
+  <script type="module" src="/panel.mjs"></script>
+</body>
+</html>

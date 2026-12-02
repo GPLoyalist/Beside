@@ -1,0 +1,13 @@
+Beside project branding asset
+
+To the extent of copyright and other rights held by the Beside project,
+branding/beside.png is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later).
+See GPL-3.0-or-later.txt for the full terms and warranty disclaimer.
+
+The asset was created for Beside through project SVG design and subsequent
+image-generation iterations with the project owner's geometry correction.
+This grant does not assert exclusive copyright in generated material and
+does not grant trademark rights in the Beside name or mark, or third-party
+names or marks. It does not impose an additional copyright-use restriction
+on the rights granted by the GPL.

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src resource:; style-src resource:; img-src resource: chrome:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>새 탭</title><link rel="stylesheet" href="resource://beside-ui/BesideTheme.css"><link rel="stylesheet" href="resource://beside-ui/BesideHome.css"></head>
+<body><main>
+  <header>
+    <img class="brand" src="chrome://branding/content/about-logo.png" width="64" height="64" alt="Beside">
+    <form id="search" class="omnibox">
+      <div class="editor">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/></svg>
+        <input id="query" aria-label="검색 또는 질문" placeholder="검색어 또는 주소 입력" autocomplete="off" spellcheck="false">
+        <span class="tab-hint" aria-hidden="true"><kbd>Tab</kbd><span>모드 전환</span></span>
+      </div>
+      <div class="modes" role="group" aria-label="입력 모드"><button id="search-mode" type="button" aria-pressed="true">Search</button><button id="ask-mode" type="button" aria-pressed="false">Ask</button></div>
+    </form>
+  </header>
+  <section class="recents" aria-labelledby="recents-title"><header><h1 id="recents-title">최근 대화</h1><button id="all" type="button">모든 대화<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button></header><div id="cards"></div><p id="empty" hidden>Ask로 질문하면 대화가 여기에 쌓여요.</p></section>
+</main><script defer src="resource://beside-ui/BesideHome.mjs"></script></body></html>
