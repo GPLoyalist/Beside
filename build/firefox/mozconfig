@@ -1,0 +1,37 @@
+# Firefox 157.0.1, Linux arm64 builder -> macOS arm64. Every host tool runs natively on Apple Silicon.
+# All tool inputs are fixed by toolchains.lock.json and build-lock.json (rust); bootstrap is disabled.
+mk_add_options MOZ_OBJDIR=/work/obj
+ac_add_options --enable-application=browser
+ac_add_options --target=aarch64-apple-darwin
+# --disable-release below would lower the default to 10.15; keep the release minimum for arm64.
+ac_add_options --enable-macos-target=11.0
+# SDK 26.5 is the version Mozilla pairs with this release; SDK 27 stubs are unreadable by its LLVM 22 lld.
+ac_add_options --with-macos-sdk=/sdk/MacOSX26.5.sdk
+ac_add_options --with-host-sysroot=/work/toolchains/sysroot-aarch64-linux-gnu
+ac_add_options --with-wasi-sysroot=/work/toolchains/sysroot-wasm32-wasi
+ac_add_options --with-onnx-runtime=/work/toolchains/onnxruntime-aarch64-apple-darwin
+ac_add_options --with-libclang-path=/work/toolchains/clang/lib
+ac_add_options --enable-linker=lld
+ac_add_options --disable-bootstrap
+ac_add_options --disable-tests
+ac_add_options --disable-debug
+ac_add_options --disable-debug-symbols
+# Release tarballs enable Rust LTO independently of --disable-lto. Developer mode
+# avoids the gkrust LTO memory spike in local builds.
+ac_add_options --disable-release
+ac_add_options --disable-lto
+ac_add_options --disable-warnings-as-errors
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+export CC=/work/toolchains/clang/bin/clang
+export CXX=/work/toolchains/clang/bin/clang++
+export HOST_CC=/work/toolchains/clang/bin/clang
+export HOST_CXX=/work/toolchains/clang/bin/clang++
+export AR=/work/toolchains/clang/bin/llvm-ar
+export RANLIB=/work/toolchains/clang/bin/llvm-ranlib
+export RUSTC=/work/toolchains/rustc/bin/rustc
+export CARGO=/work/toolchains/rustc/bin/cargo
+export CBINDGEN=/work/toolchains/cbindgen/cbindgen
+export NODEJS=/work/toolchains/node/bin/node
+export CFLAGS="-mcpu=apple-m1"
+export CXXFLAGS="-mcpu=apple-m1"

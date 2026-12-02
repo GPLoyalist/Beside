@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "firefox": {
+    "version": "157.0.1",
+    "gitCommit": "0c469c2352451630bc69fc328c9f0c589c6c534d",
+    "hgRevision": "737ec77d798755890b062aab541a90d6c75afd19",
+    "baseUrl": "https://archive.mozilla.org/pub/firefox/releases/157.0.1/",
+    "sourceArchive": "firefox-157.0.1.source.tar.xz",
+    "sourceSha512": "c019202b2f87d25b3605bbf7266f3bb4d59745e48536f297d3f00cc3524a1cd2eba416a5a3cd0ecee6b0762d0f35bf3c5fcce286ebc7bc741263bebd0f102858",
+    "signingFingerprint": "14F26682D0916CDD81E37B6D61B7B526D98F0353"
+  },
+  "images": {
+    "prepare": "python@sha256:090ba77e2958f6af52a5341f788b50b032dd4ca28377d2893dcf1ecbdfdfe203",
+    "builderBase": "python@sha256:090ba77e2958f6af52a5341f788b50b032dd4ca28377d2893dcf1ecbdfdfe203",
+    "builder": "beside-firefox-builder:157.0.1-arm64",
+    "platform": "linux/arm64",
+    "architecture": "arm64"
+  },
+  "macosSdk": {
+    "version": "26.5",
+    "name": "MacOSX26.5.sdk",
+    "package": "CLTools_macOSNMOS_SDK.pkg",
+    "url": "https://swcdn.apple.com/content/downloads/09/08/047-91568-A_Y1CFZWQCD4/4xekpyz43i26dbp4enxfro8eb1q7wiujh5/CLTools_macOSNMOS_SDK.pkg",
+    "sha512": "5db8b5a06a489a7d3ec587ebb7e01be55163128029923fc24edcad47faecd67830193c0d91e2643ee0e92f2ccca37adf20e4c42cf8de5784666f8663638b5cc5",
+    "extractPrefix": "Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+    "pinnedBy": "taskcluster/kinds/toolchain/macos-sdk.yml (macosx64-sdk-26.5) in the verified Firefox source"
+  },
+  "rust": {
+    "version": "1.95.0",
+    "manifestUrl": "https://static.rust-lang.org/dist/channel-rust-1.95.0.toml",
+    "manifestSha256": "821ff14e4c4a1cbe1e8915f35aff0a3fbbdf8d293ad48ab8f31e3b0440c581f9",
+    "signatureSha256": "3a675df488a0be0e110c99b8c944c2ff4b6a416f34a4862e600a8144e7152dc3",
+    "signingFingerprint": "108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE",
+    "sha1SelfSignatureCutoff": "2026-10-27",
+    "sha1SelfSignatureReason": "The pinned Rust certificate uses historical SHA1 UID/subkey bindings (rust-lang/rust#133638). This fixed cutoff controls policy evaluation time, not binding creation time. It is not extended; SHA1 collision resistance remains rejected.",
+    "historicalVerification": {
+      "policyAsOf": "2026-04-16T12:26:52Z",
+      "signatureNotBefore": "2026-04-16T00:00:00Z",
+      "signatureNotAfter": "2026-04-16T23:59:59Z",
+      "certificateSha256": "4edcbfeb62714dbb8dbf65d07120e981daa6be31a00b1771fbfd4a64692c1d36",
+      "certificatePacketsSha256": "97e694f136f8c106e8f94fdadf593d2fc10de3ff3f558536c41469aa5be7f635",
+      "reason": "Only the reviewed Rust 1.95.0 certificate, manifest, detached signature and components pass their original hashes before historical sqv verification. The SHA512 manifest signature is dated 2026-04-16T12:26:52Z. The current official certificate has identical decoded bytes and fails current default policy; this is not current-policy approval. Changed release, key or pins require fresh review."
+    },
+    "keySource": "taskcluster/scripts/misc/repack_rust.py",
+    "pinnedBy": "Same official 1.95.0 release that Mozilla repacks as toolchain-linux64-rust-macos-1.95; this Firefox release has no arm64-Linux-hosted Mozilla Rust",
+    "components": [
+      {
+        "package": "rustc",
+        "target": "aarch64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-aarch64-unknown-linux-gnu.tar.xz",
+        "sha256": "0fe3689eeaed603e5ef24572d11597d3edadaefd2cb181674ad621260f2501d2"
+      },
+      {
+        "package": "cargo",
+        "target": "aarch64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-aarch64-unknown-linux-gnu.tar.xz",
+        "sha256": "7c070aeba9bbf12073646995a03f36c346bb5f541d0078ba6d9dc2a7adaaf6af"
+      },
+      {
+        "package": "rust-std",
+        "target": "aarch64-unknown-linux-gnu",
+        "url": "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-aarch64-unknown-linux-gnu.tar.xz",
+        "sha256": "3a21b271b1ff973b94d69b25e7a39992f9fbcae1ab6d9475844a23e6ad3908ac"
+      },
+      {
+        "package": "rust-std",
+        "target": "aarch64-apple-darwin",
+        "url": "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-aarch64-apple-darwin.tar.xz",
+        "sha256": "9b30089b0f767cb91b2190ffec55a9beeb2a21a1405d8da0f664d7e09d08e6d8"
+      }
+    ]
+  }
+}

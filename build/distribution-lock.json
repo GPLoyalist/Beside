@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "serviceFiles": [
+    "app-entry.mjs", "attachments.mjs", "auth/host-id.mjs", "auth/manager.mjs", "auth/native.mjs",
+    "auth/oauth.mjs", "auth/vault.mjs", "browser-bridge.mjs", "compaction.mjs", "connections.mjs",
+    "control/task-files.mjs", "control/ai-task.mjs", "control/ai-task-contract.mjs", "control/ai-read.mjs", "control/ai-read-contract.mjs", "control/ai-write.mjs", "control/ai-write-contract.mjs", "control/settings.mjs", "control/settings-contract.mjs",
+    "control/broker.mjs", "control/browser.mjs", "control/client.mjs", "control/discovery.mjs", "control/events.mjs", "control/launch.mjs", "control/operations.mjs", "control/protocol.mjs", "control/registry.mjs",
+    "panel/brand-logo.png", "panel/file-types.mjs", "panel/index.html", "panel/message-format.mjs",
+    "panel/panel.css", "panel/panel.mjs", "panel/theme.css", "panel/thinking-levels.mjs", "providers/chatgpt.mjs",
+    "runtime.mjs", "server.mjs", "session.mjs", "store.mjs"
+  ],
+  "cliFiles": ["beside", "beside.mjs"],
+  "dependencyExcludedPaths": [".modules.yaml", ".pnpm-workspace-state-v1.json", ".pnpm/lock.yaml"],
+  "dependencyExcludedDirectoryNames": [".bin"],
+  "forbiddenNames": [".git", ".svn", ".local", ".env", ".env_api", ".npmrc", ".yarnrc", ".ssh", ".aws", ".DS_Store", "__MACOSX", "cookies.sqlite", "places.sqlite", "logins.json", "key4.db", "sessionstore.jsonlz4", "id_rsa", "id_ed25519", ".modules.yaml", ".pnpm-workspace-state-v1.json"],
+  "allowedExtendedAttributes": ["com.apple.provenance"],
+  "maximumFileBytes": 2147483648,
+  "maximumArchiveMemberBytes": 268435456,
+  "maximumArchiveExpandedBytes": 2147483648,
+  "maximumArchiveDepth": 3
+}

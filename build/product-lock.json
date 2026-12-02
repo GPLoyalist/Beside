@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "name": "Beside",
+  "bundleId": "dev.beside.browser",
+  "applicationId": "{c1c63d84-3409-4f55-92f3-73a7105ae949}",
+  "vendor": "Beside",
+  "icon": "branding/beside.png",
+  "iconSha256": "530a9ddfe2ec4252c33bee161061de5e1ddf22278d20683f0dfbc3b56080e12b",
+  "signing": "ad-hoc-local-development"
+}

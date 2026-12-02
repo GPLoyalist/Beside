@@ -1,0 +1,74 @@
+[
+  {
+    "tree": "clang",
+    "artifact": "public/build/clang.tar.zst",
+    "extract": true,
+    "task": "WqUBnVrdTD-1z02T1Wte7g",
+    "run": 0,
+    "name": "toolchain-linux64-aarch64-clang-22",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:44.867Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/WqUBnVrdTD-1z02T1Wte7g/runs/0/artifacts/public/build/clang.tar.zst",
+    "sha256": "1c609b13b28c241a51a031b204f026fda0ada64413cbd6bf7b01dc60d56e42f8"
+  },
+  {
+    "tree": "cbindgen",
+    "artifact": "public/build/cbindgen.tar.zst",
+    "extract": true,
+    "task": "OJiBfxZPTKu50KGW2GwKRQ",
+    "run": 0,
+    "name": "toolchain-linux64-aarch64-cbindgen",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:43.441Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/OJiBfxZPTKu50KGW2GwKRQ/runs/0/artifacts/public/build/cbindgen.tar.zst",
+    "sha256": "08fb7847521537da809d22046ddb327e4ab43b2752f6a5962030ec3f8daa6125"
+  },
+  {
+    "tree": "node",
+    "artifact": "public/build/node.tar.zst",
+    "extract": true,
+    "task": "TbFrLFrqTGadFw5Kk0J0nQ",
+    "run": 0,
+    "name": "toolchain-linux64-aarch64-node-22",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:41.918Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/TbFrLFrqTGadFw5Kk0J0nQ/runs/0/artifacts/public/build/node.tar.zst",
+    "sha256": "9637800a61b752d66959e40a8cef5768fb35866c4af97698e978ba753204a759"
+  },
+  {
+    "tree": "sysroot-aarch64-linux-gnu",
+    "artifact": "public/build/sysroot-aarch64-linux-gnu.tar.zst",
+    "extract": true,
+    "task": "AicxlUEXQeik0sJrNwfBOg",
+    "run": 0,
+    "name": "toolchain-sysroot-aarch64-linux-gnu",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:41.912Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/AicxlUEXQeik0sJrNwfBOg/runs/0/artifacts/public/build/sysroot-aarch64-linux-gnu.tar.zst",
+    "sha256": "c834fb3f9ad1600e627792a454ba8b8cc56a7f6116a2fa78df3a170c04a2c20b"
+  },
+  {
+    "tree": "sysroot-wasm32-wasi",
+    "artifact": "public/build/sysroot-wasm32-wasi.tar.zst",
+    "extract": true,
+    "task": "cGNBS7NISHe0cEpZEfpgBg",
+    "run": 0,
+    "name": "toolchain-sysroot-wasm32-wasi-clang-22",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:43.446Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/cGNBS7NISHe0cEpZEfpgBg/runs/0/artifacts/public/build/sysroot-wasm32-wasi.tar.zst",
+    "sha256": "77bf5c158a6b2a5ba5fe19b260c30d1871d1a9d35eb7f84430d32b4ad388e094"
+  },
+  {
+    "tree": "onnxruntime-aarch64-apple-darwin",
+    "artifact": "public/build/onnxruntime-aarch64-apple-darwin.tar.zst",
+    "extract": true,
+    "task": "SrbRCXA9TU6BLpjDpOUxGA",
+    "run": 0,
+    "name": "toolchain-onnxruntime-aarch64-apple-darwin",
+    "source": "https://hg.mozilla.org/integration/autoland/file/01c5a5e7ae8d74a0200903af6c8ef6874e51c4d9/taskcluster/kinds/toolchain",
+    "created": "2026-09-08T03:17:46.785Z",
+    "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/SrbRCXA9TU6BLpjDpOUxGA/runs/0/artifacts/public/build/onnxruntime-aarch64-apple-darwin.tar.zst",
+    "sha256": "cbff810e780ac0aeb95df0288a6dc12b44a13b533db79e794ed102c42ae4ba5c"
+  }
+]

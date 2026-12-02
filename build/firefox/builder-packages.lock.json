@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 2,
+  "baseImage": "python@sha256:090ba77e2958f6af52a5341f788b50b032dd4ca28377d2893dcf1ecbdfdfe203",
+  "provenance": "Debian trixie main arm64 index (2026-10-23). Only make (gmake), unzip (required by Firefox configure) and zstd (Mozilla .tar.zst toolchains); every dependency is already in the base image. installedPackages is the base image dpkg inventory plus these three. Added rsync and libpopt0 from Debian trixie main arm64 on 2026-10-26; InRelease verified with the pinned base image Debian archive keyring, Packages.xz SHA-256 verified against that signed Release. Existing package pins unchanged.",
+  "packages": [
+    {
+      "name": "make",
+      "version": "4.4.1-2",
+      "architecture": "arm64",
+      "filename": "make_4.4.1-2_arm64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/m/make-dfsg/make_4.4.1-2_arm64.deb",
+      "sha256": "043219839669c431def9bb410c4a827f115ee5bf377469d55c4ed905f81f73be",
+      "size": 452396
+    },
+    {
+      "name": "unzip",
+      "version": "6.0-29+deb13u1",
+      "architecture": "arm64",
+      "filename": "unzip_6.0-29+deb13u1_arm64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/u/unzip/unzip_6.0-29+deb13u1_arm64.deb",
+      "sha256": "b455bc70ff59f790c619802f921fc5bd22ab25acb6394fd7505f34b93c5b2cdb",
+      "size": 163616
+    },
+    {
+      "name": "zstd",
+      "version": "1.5.7+dfsg-1",
+      "architecture": "arm64",
+      "filename": "zstd_1.5.7+dfsg-1_arm64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/libz/libzstd/zstd_1.5.7+dfsg-1_arm64.deb",
+      "sha256": "715696637b45bf1c30230f1c97f9ffdc9af18ead053564d9349f92accccbe988",
+      "size": 635036
+    },
+    {
+      "name": "libpopt0",
+      "version": "1.19+dfsg-2",
+      "architecture": "arm64",
+      "filename": "libpopt0_1.19+dfsg-2_arm64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/p/popt/libpopt0_1.19+dfsg-2_arm64.deb",
+      "sha256": "b58ba178effc24280c4c6be3cf2c93a34607e18ad76b2f74b2de818136699076",
+      "size": 42808
+    },
+    {
+      "name": "rsync",
+      "version": "3.4.1+ds1-5+deb13u4",
+      "architecture": "arm64",
+      "filename": "rsync_3.4.1+ds1-5+deb13u4_arm64.deb",
+      "url": "https://snapshot.debian.org/file/6f1b09a41456f66a3c1be88acbf7235d90d36727",
+      "originalUrl": "https://deb.debian.org/debian/pool/main/r/rsync/rsync_3.4.1+ds1-5+deb13u4_arm64.deb",
+      "sha256": "67eb7ce60a056e23b86c0ac020fc00da62647fdbfbe34453693601f8db1abf29",
+      "size": 414404
+    }
+  ],
+  "installedPackages": {
+    "adduser": {
+      "architecture": "all",
+      "version": "3.152"
+    },
+    "apt": {
+      "architecture": "arm64",
+      "version": "3.0.3"
+    },
+    "base-files": {
+      "architecture": "arm64",
+      "version": "13.8+deb13u5"
+    },
+    "base-passwd": {
+      "architecture": "arm64",
+      "version": "3.6.7"
+    },
+    "bash": {
+      "architecture": "arm64",
+      "version": "5.2.37-2+b9"
+    },
+    "bsdutils": {
+      "architecture": "arm64",
+      "version": "1:2.41-5"
+    },
+    "ca-certificates": {
+      "architecture": "all",
+      "version": "20250419"
+    },
+    "coreutils": {
+      "architecture": "arm64",
+      "version": "9.7-3"
+    },
+    "dash": {
+      "architecture": "arm64",
+      "version": "0.5.12-12"
+    },
+    "debconf": {
+      "architecture": "all",
+      "version": "1.5.91"
+    },
+    "debian-archive-keyring": {
+      "architecture": "all",
+      "version": "2025.1"
+    },
+    "debianutils": {
+      "architecture": "arm64",
+      "version": "5.23.2"
+    },
+    "diffutils": {
+      "architecture": "arm64",
+      "version": "1:3.10-4"
+    },
+    "dpkg": {
+      "architecture": "arm64",
+      "version": "1.22.22"
+    },
+    "findutils": {
+      "architecture": "arm64",
+      "version": "4.10.0-3"
+    },
+    "gcc-14-base:arm64": {
+      "architecture": "arm64",
+      "version": "14.2.0-19"
+    },
+    "grep": {
+      "architecture": "arm64",
+      "version": "3.11-4+b1"
+    },
+    "gzip": {
+      "architecture": "arm64",
+      "version": "1.13-1"
+    },
+    "hostname": {
+      "architecture": "arm64",
+      "version": "3.25"
+    },
+    "init-system-helpers": {
+      "architecture": "all",
+      "version": "1.69~deb13u1"
+    },
+    "libacl1:arm64": {
+      "architecture": "arm64",
+      "version": "2.3.2-2+b1"
+    },
+    "libapt-pkg7.0:arm64": {
+      "architecture": "arm64",
+      "version": "3.0.3"
+    },
+    "libattr1:arm64": {
+      "architecture": "arm64",
+      "version": "1:2.5.2-3"
+    },
+    "libaudit-common": {
+      "architecture": "all",
+      "version": "1:4.0.2-2"
+    },
+    "libaudit1:arm64": {
+      "architecture": "arm64",
+      "version": "1:4.0.2-2+b2"
+    },
+    "libblkid1:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "libbsd0:arm64": {
+      "architecture": "arm64",
+      "version": "0.12.2-2"
+    },
+    "libbz2-1.0:arm64": {
+      "architecture": "arm64",
+      "version": "1.0.8-6"
+    },
+    "libc-bin": {
+      "architecture": "arm64",
+      "version": "2.41-12+deb13u3"
+    },
+    "libc6:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-12+deb13u3"
+    },
+    "libcap-ng0:arm64": {
+      "architecture": "arm64",
+      "version": "0.8.5-4+b1"
+    },
+    "libcap2:arm64": {
+      "architecture": "arm64",
+      "version": "1:2.75-10+deb13u1+b1"
+    },
+    "libcrypt1:arm64": {
+      "architecture": "arm64",
+      "version": "1:4.4.38-1"
+    },
+    "libdb5.3t64:arm64": {
+      "architecture": "arm64",
+      "version": "5.3.28+dfsg2-9"
+    },
+    "libdebconfclient0:arm64": {
+      "architecture": "arm64",
+      "version": "0.280"
+    },
+    "libffi8:arm64": {
+      "architecture": "arm64",
+      "version": "3.4.8-2"
+    },
+    "libgcc-s1:arm64": {
+      "architecture": "arm64",
+      "version": "14.2.0-19"
+    },
+    "libgdbm6t64:arm64": {
+      "architecture": "arm64",
+      "version": "1.24-2"
+    },
+    "libgmp10:arm64": {
+      "architecture": "arm64",
+      "version": "2:6.3.0+dfsg-3"
+    },
+    "libhogweed6t64:arm64": {
+      "architecture": "arm64",
+      "version": "3.10.1-1"
+    },
+    "liblastlog2-2:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "liblz4-1:arm64": {
+      "architecture": "arm64",
+      "version": "1.10.0-4"
+    },
+    "liblzma5:arm64": {
+      "architecture": "arm64",
+      "version": "5.8.1-1"
+    },
+    "libmd0:arm64": {
+      "architecture": "arm64",
+      "version": "1.1.0-2+b1"
+    },
+    "libmount1:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "libncursesw6:arm64": {
+      "architecture": "arm64",
+      "version": "6.5+20250216-2"
+    },
+    "libnettle8t64:arm64": {
+      "architecture": "arm64",
+      "version": "3.10.1-1"
+    },
+    "libpam-modules-bin": {
+      "architecture": "arm64",
+      "version": "1.7.0-5"
+    },
+    "libpam-modules:arm64": {
+      "architecture": "arm64",
+      "version": "1.7.0-5"
+    },
+    "libpam-runtime": {
+      "architecture": "all",
+      "version": "1.7.0-5"
+    },
+    "libpam0g:arm64": {
+      "architecture": "arm64",
+      "version": "1.7.0-5"
+    },
+    "libpcre2-8-0:arm64": {
+      "architecture": "arm64",
+      "version": "10.46-1~deb13u1"
+    },
+    "libreadline8t64:arm64": {
+      "architecture": "arm64",
+      "version": "8.2-6"
+    },
+    "libseccomp2:arm64": {
+      "architecture": "arm64",
+      "version": "2.6.0-2"
+    },
+    "libselinux1:arm64": {
+      "architecture": "arm64",
+      "version": "3.8.1-1"
+    },
+    "libsemanage-common": {
+      "architecture": "all",
+      "version": "3.8.1-1"
+    },
+    "libsemanage2:arm64": {
+      "architecture": "arm64",
+      "version": "3.8.1-1"
+    },
+    "libsepol2:arm64": {
+      "architecture": "arm64",
+      "version": "3.8.1-1"
+    },
+    "libsmartcols1:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "libsqlite3-0:arm64": {
+      "architecture": "arm64",
+      "version": "3.46.1-7+deb13u1"
+    },
+    "libssl3t64:arm64": {
+      "architecture": "arm64",
+      "version": "3.5.6-1~deb13u1"
+    },
+    "libstdc++6:arm64": {
+      "architecture": "arm64",
+      "version": "14.2.0-19"
+    },
+    "libsystemd0:arm64": {
+      "architecture": "arm64",
+      "version": "257.13-1~deb13u1"
+    },
+    "libtinfo6:arm64": {
+      "architecture": "arm64",
+      "version": "6.5+20250216-2"
+    },
+    "libudev1:arm64": {
+      "architecture": "arm64",
+      "version": "257.13-1~deb13u1"
+    },
+    "libuuid1:arm64": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "libxxhash0:arm64": {
+      "architecture": "arm64",
+      "version": "0.8.3-2"
+    },
+    "libzstd1:arm64": {
+      "architecture": "arm64",
+      "version": "1.5.7+dfsg-1"
+    },
+    "login": {
+      "architecture": "arm64",
+      "version": "1:4.16.0-2+really2.41-5"
+    },
+    "login.defs": {
+      "architecture": "all",
+      "version": "1:4.17.4-2"
+    },
+    "make": {
+      "version": "4.4.1-2",
+      "architecture": "arm64"
+    },
+    "mawk": {
+      "architecture": "arm64",
+      "version": "1.3.4.20250131-1"
+    },
+    "mount": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "ncurses-base": {
+      "architecture": "all",
+      "version": "6.5+20250216-2"
+    },
+    "ncurses-bin": {
+      "architecture": "arm64",
+      "version": "6.5+20250216-2"
+    },
+    "netbase": {
+      "architecture": "all",
+      "version": "6.5"
+    },
+    "openssl": {
+      "architecture": "arm64",
+      "version": "3.5.6-1~deb13u1"
+    },
+    "openssl-provider-legacy": {
+      "architecture": "arm64",
+      "version": "3.5.6-1~deb13u1"
+    },
+    "passwd": {
+      "architecture": "arm64",
+      "version": "1:4.17.4-2"
+    },
+    "perl-base": {
+      "architecture": "arm64",
+      "version": "5.40.1-6"
+    },
+    "readline-common": {
+      "architecture": "all",
+      "version": "8.2-6"
+    },
+    "sed": {
+      "architecture": "arm64",
+      "version": "4.9-2+deb13u1"
+    },
+    "sqv": {
+      "architecture": "arm64",
+      "version": "1.3.0-3+b2"
+    },
+    "sysvinit-utils": {
+      "architecture": "arm64",
+      "version": "3.14-4"
+    },
+    "tar": {
+      "architecture": "arm64",
+      "version": "1.35+dfsg-3.1"
+    },
+    "tzdata": {
+      "architecture": "all",
+      "version": "2026b-0+deb13u1"
+    },
+    "unzip": {
+      "version": "6.0-29+deb13u1",
+      "architecture": "arm64"
+    },
+    "util-linux": {
+      "architecture": "arm64",
+      "version": "2.41-5"
+    },
+    "zlib1g:arm64": {
+      "architecture": "arm64",
+      "version": "1:1.3.dfsg+really1.3.1-1+b1"
+    },
+    "zstd": {
+      "version": "1.5.7+dfsg-1",
+      "architecture": "arm64"
+    },
+    "libpopt0:arm64": {
+      "version": "1.19+dfsg-2",
+      "architecture": "arm64"
+    },
+    "rsync": {
+      "version": "3.4.1+ds1-5+deb13u4",
+      "architecture": "arm64"
+    }
+  }
+}

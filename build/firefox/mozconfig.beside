@@ -1,0 +1,8 @@
+# The pristine Firefox diagnostic and the product have separate object directories.
+. /config/mozconfig
+# Build moz-check with the same pinned Linux host clang; no bootstrap fallback.
+ac_add_options --enable-clang-plugin
+export LLVM_CONFIG=/work/toolchains/clang/bin/llvm-config
+ac_add_options --with-app-basename=Beside
+ac_add_options --with-distribution-id=dev.beside
+ac_add_options --with-branding=browser/branding/beside
