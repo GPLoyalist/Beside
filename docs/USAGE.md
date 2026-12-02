@@ -1,0 +1,25 @@
+# Using Beside
+
+Build and open the app using [BUILDING](BUILDING.md). The conversation panel and browser are part of the same app. Browser control does not require a model account; sending a model request does.
+
+## Choose a model connection
+
+Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
+
+Connections and authentication belong to the app profile. The credential helper uses macOS Keychain; an unavailable or denied helper does not trigger a plaintext credential fallback. Do not share profile directories, run-discovery files or credential exports in bug reports.
+
+The CLI's `models list`, `connections list` and `accounts status` show local metadata without silently refreshing remote catalogs. Model eligibility depends on provider, account, configuration and attachment support. Use `help` and `schema` for the exact version you built. For CLI key entry, use the explicit stdin option; never put a key in shell arguments or an issue report.
+
+## Conversations and web tasks
+
+A normal conversation can receive a text prompt. `exec` additionally creates a web task in an explicitly selected window. `session resume` follows up in the same task conversation and owned task tab. Ordinary selected source tabs are references, not automatically adopted as editable AI-owned tabs.
+
+Select tabs explicitly with repeated `--tab` and files with repeated `--file`. A file is read from the CLI's current directory resolution and submitted to the selected model when you submit the question. No directory scan or credential discovery is implied. File attachments allow up to five files and 25 MiB total: text 1 MiB, supported images 5 MiB each, PDFs 20 MiB each. Text is UTF-8 and limited to 100,000 characters per file. PDFs contribute extracted text, not scanned-image recognition or page layout. Image use requires both model eligibility and successful platform decoding.
+
+Saved attachment content can remain in conversation history. A follow-up without `--file` does not reread the original disk file. Tab references have document lifetimes; navigation or closure can make them unavailable. Select them again for a later question when needed.
+
+## Know what finished
+
+`accepted` means a run was submitted. Inspect the exact `runId` using `session result` or `session show`; use `session stop` for an explicit stop request. A CLI timeout can end waiting while work continues. Queued and steering messages have their own delivery identities. See [CLI](CLI.md) before automating effectful commands.
+
+Native confirmations, authentication and OS permission dialogs still require the user. A print UI request is not a printed page, an OS open request is not proof that a file was viewed, and a translation request is not proof the entire page finished translating.
