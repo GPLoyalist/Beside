@@ -537,7 +537,7 @@ test('a model change is checked without a request: usable now, its levels and im
   ];
   const own = runtime.modelInfo({ provider: 'openai', id: 'gpt-5.4' }, history);
   assert.deepEqual([own.images, own.omitted], [true, { images: 0, reasoning: 2 }]);
-  assert.equal(own.contextLimit, gpt.contextWindow - 16384); assert.ok(own.levels.includes('high'));
+  assert.equal(gpt.contextWindow, 1050000); assert.equal(own.contextLimit, 922000); assert.ok(own.levels.includes('high'));
   // A small window keeps a quarter of itself for the answer.
   assert.equal(runtime.modelInfo({ provider: 'openai', id: 'tiny' }, []).contextLimit, 6000);
   const toLocal = runtime.modelInfo({ provider: 'beside-local', id: local }, history);

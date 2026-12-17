@@ -4,6 +4,8 @@ This checkout records dependencies; it does not include their implementations.
 Retain the exact notices below when redistributing those implementations.
 The normal JS payload excludes optional esbuild binaries.
 
+Model metadata incorporates [models.dev](https://models.dev/) data, copyright (c) 2025 models.dev. The [bundled catalog](src/providers/catalog.json) includes the full MIT license in its `license` field.
+
 ## Firefox and Node
 
 Firefox 157.0.1: MPL-2.0 and component-specific terms in its retained
