@@ -7,7 +7,7 @@
     "control/broker.mjs", "control/browser.mjs", "control/client.mjs", "control/discovery.mjs", "control/events.mjs", "control/launch.mjs", "control/operations.mjs", "control/protocol.mjs", "control/registry.mjs",
     "panel/brand-logo.png", "panel/file-types.mjs", "panel/index.html", "panel/message-format.mjs",
     "panel/panel.css", "panel/panel.mjs", "panel/theme.css", "panel/thinking-levels.mjs", "providers/chatgpt.mjs",
-    "runtime.mjs", "server.mjs", "session.mjs", "store.mjs"
+    "runtime.mjs", "server.mjs", "session.mjs", "store.mjs", "system-prompt.mjs"
   ],
   "cliFiles": ["beside", "beside.mjs"],
   "dependencyExcludedPaths": [".modules.yaml", ".pnpm-workspace-state-v1.json", ".pnpm/lock.yaml"],
