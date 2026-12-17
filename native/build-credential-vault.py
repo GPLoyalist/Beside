@@ -20,6 +20,7 @@ def main():
     with tempfile.NamedTemporaryFile(prefix='.beside-vault-build-', dir=OUTPUT.parent, delete=False) as stage:
         staged = Path(stage.name)
     command = ['/usr/bin/xcrun', 'clang', '-fobjc-arc', '-Wall', '-Wextra',
+               '-mmacosx-version-min=13.5', '-Werror=unguarded-availability',
                '-Wno-deprecated-declarations', '-framework', 'Foundation',
                '-framework', 'Security', '-framework', 'AppKit',
                str(ROOT / 'native/credential-vault.m'), '-o', str(staged)]
