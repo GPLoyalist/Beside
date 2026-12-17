@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { ModelRuntime } from '../src/runtime.mjs';
-import { OPENGATEWAY_BASE_URL, OPENGATEWAY_PROVIDER, OPENGATEWAY_MODELS } from '../src/providers/opengateway.mjs';
+import catalog from '../src/providers/catalog.json' with { type: 'json' };
+
+const OPENGATEWAY_PROVIDER = 'opengateway';
+const OPENGATEWAY_BASE_URL = 'https://apis.opengateway.ai/v1';
+const OPENGATEWAY_MODELS = catalog.providers.opengateway.models;
 
 test('OpenGateway is a built-in OpenAI-compatible provider gated by an explicit key', async () => {
   const previous = process.env.OPENGATEWAY_API_KEY;
@@ -19,6 +23,9 @@ test('OpenGateway is a built-in OpenAI-compatible provider gated by an explicit 
     assert.equal(resolved.baseUrl, OPENGATEWAY_BASE_URL);
     assert.equal(resolved.api, 'openai-completions');
     assert.equal(runtime.canDispatch(selection), false);
+    assert.deepEqual([resolved.contextWindow, resolved.maxTokens, resolved.input], [1000000, 131072, ['text', 'image']]);
+    const ergo = runtime.resolve({ provider: OPENGATEWAY_PROVIDER, id: 'amazon/ergo-1.0-ultrafast' });
+    assert.deepEqual([ergo.contextWindow, ergo.maxTokens, ergo.input], [1000000, 65536, ['text']]);
 
     await runtime.setKey(OPENGATEWAY_PROVIDER, 'FAKE_EXPLICIT_KEY');
     assert.equal(runtime.catalog().find(model => model.provider === OPENGATEWAY_PROVIDER && model.id === selection.id).keyEntered, true);
