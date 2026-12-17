@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/pi-agent-co
 import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { ChatGPTProvider, CHATGPT_PROVIDER } from './providers/chatgpt.mjs';
-import { registerCatalog, catalogOptions } from './providers/catalog.mjs';
+import { opengatewayProvider } from './providers/opengateway.mjs';
 import { browserTurn, attachedTabsText } from './browser-bridge.mjs';
 import { fileContent } from './attachments.mjs';
 import { summaryInstructions } from './compaction.mjs';
@@ -75,7 +75,7 @@ export class ModelRuntime {
     this.models = builtinModels({
       authContext: { env: async () => undefined, fileExists: async () => false },
     });
-    registerCatalog(this.models);
+    this.models.setProvider(opengatewayProvider());
     this.connections = new Connections(connectionVault);
     this.auth = auth;
     this.chatgpt = auth ? new ChatGPTProvider({ auth, fetchImpl: chatgptFetch }) : null;
@@ -87,14 +87,13 @@ export class ModelRuntime {
     });
   }
 
-  // Each model's reasoning levels come from its capability: the combined catalog for
+  // Each model's reasoning levels come from its capability: pi's model data for
   // API keys, the account catalog for ChatGPT. A local connection's server is
   // unknown, so it is sent none.
   catalog() {
     const images = input => Array.isArray(input) && input.includes('image');
     const regular = this.models.getModels().map(model => ({
-      provider: model.provider, id: model.id, name: model.name,
-      reasoning: model.supportsReasoning ?? model.reasoning, thinkingLevels: getSupportedThinkingLevels(model),
+      provider: model.provider, id: model.id, name: model.name, reasoning: model.reasoning, thinkingLevels: getSupportedThinkingLevels(model),
       images: images(model.input), keyEntered: Object.hasOwn(this.connections.state.keys, model.provider),
     }));
     const profileId = this.auth?.snapshot().activeProfileId;
@@ -156,7 +155,7 @@ export class ModelRuntime {
 
   // The size a request to this model must stay under, estimated: its context
   // window less room for the answer, as pi's (and Aside's) compaction reserves
-  // it. Null when the window is not known: the catalog has it for an API
+  // it. Null when the window is not known: pi's model data has it for an API
   // key's model and a ChatGPT account's catalog may list it; a local server's
   // is never assumed.
   contextLimit(selection) {
@@ -164,8 +163,7 @@ export class ModelRuntime {
     try { target = this.resolve(selection); } catch { return null; }
     const window = selection.provider === LOCAL_PROVIDER ? null : selection.provider === CHATGPT_PROVIDER ? target.listedContextWindow : target.contextWindow;
     if (!Number.isSafeInteger(window) || window <= 0) return null;
-    const budget = window - Math.min(DEFAULT_COMPACTION_SETTINGS.reserveTokens, Math.floor(window / 4));
-    return Math.min(budget, target.maxInputTokens ?? budget);
+    return window - Math.min(DEFAULT_COMPACTION_SETTINGS.reserveTokens, Math.floor(window / 4));
   }
 
   // What moving a conversation to `selection` means for its next request,
@@ -218,7 +216,7 @@ export class ModelRuntime {
     }
     const apiKey = this.connections.state.keys[selected.provider];
     if (!apiKey) throw new Error('Enter an API key for this provider');
-    return this.models.streamSimple(selected, context, catalogOptions(selected, { ...options, apiKey }));
+    return this.models.streamSimple(selected, context, { ...options, apiKey });
   }
 
   // A summary of earlier messages by the conversation's own model, through pi's

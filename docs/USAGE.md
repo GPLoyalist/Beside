@@ -6,10 +6,6 @@ Build and open the app using [BUILDING](BUILDING.md). The conversation panel and
 
 Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. OpenGateway is available as a built-in OpenAI-compatible provider (`https://apis.opengateway.ai/v1`); enter its key under API 키 and choose one of its prefixed model names. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
 
-The API key picker combines pi's bundled models with [Beside's dated provider catalog](../src/providers/catalog.json). Select the exact region and plan for your key. For example, Z.ai API and Z.ai Coding Plan have separate entries. With a gateway, the selected gateway receives the request and can impose different limits from the original model provider.
-
-Catalog entries describe published capabilities. Access, tool calling and model availability can vary by account. A model can reason automatically even when the panel offers no effort selector. When OpenGateway omits the output limit, ordinary prompts use its server default. Prices are estimates in USD per million text tokens. OpenGateway uses list rates before promotions. Unpublished rates can count as zero in estimates. Check the provider's billing page for actual charges.
-
 Connections and authentication belong to the app profile. The credential helper uses macOS Keychain; an unavailable or denied helper does not trigger a plaintext credential fallback. Do not share profile directories, run-discovery files or credential exports in bug reports.
 
 The CLI's `models list`, `connections list` and `accounts status` show local metadata without silently refreshing remote catalogs. Model eligibility depends on provider, account, configuration and attachment support. Use `help` and `schema` for the exact version you built. For CLI key entry, use the explicit stdin option; never put a key in shell arguments or an issue report.
