@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/pi-agent-co
 import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { ChatGPTProvider, CHATGPT_PROVIDER } from './providers/chatgpt.mjs';
+import { opengatewayProvider } from './providers/opengateway.mjs';
 import { browserTurn, attachedTabsText } from './browser-bridge.mjs';
 import { fileContent } from './attachments.mjs';
 import { summaryInstructions } from './compaction.mjs';
@@ -74,6 +75,7 @@ export class ModelRuntime {
     this.models = builtinModels({
       authContext: { env: async () => undefined, fileExists: async () => false },
     });
+    this.models.setProvider(opengatewayProvider());
     this.connections = new Connections(connectionVault);
     this.auth = auth;
     this.chatgpt = auth ? new ChatGPTProvider({ auth, fetchImpl: chatgptFetch }) : null;

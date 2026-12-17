@@ -66,7 +66,7 @@ const tabReplies = new Map(), tabCache = { items: [], loadedAt: 0, error: false,
 const drafts = new Map();
 const renderedMessages = new WeakMap(), thoughtStates = new Map();
 const toolProgress = { read_current_page: "현재 페이지 읽는 중", read_attached_tab: "첨부한 탭 읽는 중", open_task_tab: "작업 탭 여는 중", read_task_tab: "작업 탭 읽는 중", list_task_tabs: "작업 탭 확인하는 중", click_task_element: "요소 클릭하는 중", fill_task_element: "텍스트 입력하는 중", select_task_option: "항목 선택하는 중", close_task_tab: "작업 탭 닫는 중", list_task_logins: "저장된 로그인 확인하는 중", fill_task_login: "로그인 정보 채우는 중" };
-const providerNames = { 'beside-local': '로컬 · 호환', 'beside-chatgpt': 'ChatGPT', openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google', groq: 'Groq', mistral: 'Mistral', xai: 'xAI', openrouter: 'OpenRouter' };
+const providerNames = { 'beside-local': '로컬 · 호환', 'beside-chatgpt': 'ChatGPT', openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google', groq: 'Groq', mistral: 'Mistral', xai: 'xAI', openrouter: 'OpenRouter', opengateway: 'OpenGateway' };
 // Constant markup only; message and model text always go through textContent.
 const icons = {
   globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5Z"/></svg>',
