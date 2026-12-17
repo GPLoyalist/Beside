@@ -15,6 +15,10 @@ are excluded. Beside overlay modifications are supplied as source recipes.
 Node 24.22.1: retain LICENSES/Node-24.22.1-LICENSE.txt, including the embedded
 third-party notices; the Node executable contains more than MIT-only code.
 
+## Open notices for v0.1.0
+
+The v0.1.0 app includes `proxy-agent-negotiate@1.1.0` and `standardwebhooks@1.1.1`. Their npm archives declare MIT and lack separate license or notice files. The matching upstream copyright and license notices remain to be verified. The optional esbuild platform packages marked “Missing” below are excluded from the app.
+
 ## Exact npm archive inventory
 
 License labels below are upstream declarations, not a substitute for file notices.

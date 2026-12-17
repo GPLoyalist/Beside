@@ -1,6 +1,16 @@
 # Command-line interface
 
-The CLI connects to a running Beside instance through authenticated local control. Use the launcher bundled with the app so its runtime and protocol match. In these examples, `beside` means `.local/dist/Beside.app/Contents/Resources/beside/cli/beside`, or that path inside your explicitly installed app. Adding a PATH symlink is optional and is not done automatically.
+The CLI connects to a running Beside instance through authenticated local control. The examples use `beside` for the launcher bundled with the app. Run the command that matches your installation to set a temporary alias in your shell.
+
+```sh
+# Installed from the DMG
+alias beside='/Applications/Beside.app/Contents/Resources/beside/cli/beside'
+```
+
+```sh
+# Alternatively, from the repository root after a source build
+alias beside='.local/dist/Beside.app/Contents/Resources/beside/cli/beside'
+```
 
 ## Discover the contract
 

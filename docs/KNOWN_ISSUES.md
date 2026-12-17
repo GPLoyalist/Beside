@@ -1,7 +1,7 @@
 # Developer-preview limitations
 
-- The public source build and app checks passed on macOS 27.2.1 arm64. That bundle declares macOS 27.2.0 as its minimum; older macOS versions and other OS/CPU targets have not been tested. See the [validated build](BUILDING.md#validated-source-build). A Firefox deployment target or Node requirement alone does not establish app compatibility.
-- Builds are locally ad-hoc signed. There is no Developer ID/notarized release or configured automatic-update channel. Source-build verification and binary distribution are separate work.
+- The [v0.1.0 preview](USAGE.md#install-the-preview) targets Apple Silicon and declares macOS 13.5 as its minimum. Execution on macOS 13.5 remains unverified. Intel Macs, Linux and Windows are untested. See [verification by build](BUILDING.md#validated-source-build).
+- The app is ad-hoc signed and lacks Developer ID signing and Apple notarization. macOS may block it from opening. There is no automatic update channel.
 - The CLI exposes both implemented and explicitly unimplemented commands. [CLI](CLI.md) lists the unsupported surfaces; availability is not a claim of complete browser parity.
 - `page key` is not implemented. `page upload` is not implemented; no working native-picker command is provided, and privileged path injection is not supported. There is no OS keyboard automation.
 - Standalone attachment management and arbitrary-tab password enumeration/fill are not public commands. Explicit task attachments and scoped task login capabilities have narrower ownership boundaries.

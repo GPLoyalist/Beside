@@ -1,14 +1,28 @@
 # Building Beside
 
-Run commands from the repository root.
+Run commands from the repository root. To install the DMG, see [Using Beside](USAGE.md#install-the-preview).
 
 ## Validated source build
+
+### v0.1.0 developer preview
+
+The [v0.1.0 DMG](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0) uses the source tree at [`e7703ed`](https://github.com/GPLoyalist/Beside/tree/v0.1.0). The build reused the existing Firefox build, rebuilt the Keychain helper and reassembled the app. The helper now explicitly targets macOS 13.5.
+
+The app takes the highest minimum macOS version across its native binaries. Of the 23 arm64 binaries in this DMG, 21 target 11.0 and two (Node and the Keychain helper) target 13.5. The resulting `LSMinimumSystemVersion` is **13.5.0**. Check your own build with this command.
+
+```sh
+plutil -extract LSMinimumSystemVersion raw .local/dist/Beside.app/Contents/Info.plist
+```
+
+The app passed `verify-distribution`. The mounted DMG passed checksum, filesystem, file comparison and ad-hoc signature checks. We did not repeat the full launch or headless suites for this DMG or run it on macOS 13.5.
+
+### Earlier full build and runtime checks
 
 Revision `7eb2ac2693c88e401d0189f21b3d742f3e1e7fd8` completed `python3.12 build/beside.py run product --jobs 2` on 2026-12-02 UTC, on macOS 27.2.1 (`26B131`), Apple Silicon. Preparation used fresh generated paths in the public checkout and existing pinned Docker images; no private development dependency tree, runtime, object files or app output was copied in. This was not a newly provisioned Mac.
 
 The resulting app passed the distribution checks, all 37 LaunchServices checks and all 280 headless checks. These cover app launch, the compiled panel, browser operations, the bundled CLI and clean shutdown using disposable synthetic profiles. Code-signing checks ran on the macOS host outside a sandbox. Actual account authentication, live model inference and human visual review were outside this run; the installed app was not replaced.
 
-The generated bundle records `LSMinimumSystemVersion` as `27.2.0`, calculated from its bundled Mach-O binaries: the browser targets 11.0, Node targets 13.5, and the locally compiled credential helper targets 27.2. This is an artifact requirement, not proof of successful execution on every OS at or above that version; only macOS 27.2.1 was tested. Inspect the value in your own generated `Contents/Info.plist`. Do not infer the whole app's compatibility from Firefox's 11.0 deployment target alone.
+That earlier helper inherited its deployment target from the build environment, which raised the minimum OS for that build to 27.2.0. The v0.1.0 build pins the helper target explicitly.
 
 Build and verification receipts remain local under `.local/beside-build/`; `python3.12 build/beside.py status` checks whether they still match the current inputs.
 

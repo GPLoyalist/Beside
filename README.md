@@ -1,6 +1,6 @@
 # Beside
 
-Beside is a Firefox-based AI browser for macOS on Apple Silicon. It combines a conversation panel, browser-aware web tasks, and a local command-line interface. This is a developer preview, not a production binary release.
+Beside is a Firefox-based AI browser for Apple Silicon Macs. This developer preview combines a conversation panel, browser-aware web tasks and a local command-line interface.
 
 [한국어](README.ko.md) · [Build from source](docs/BUILDING.md) · [Use and configure models](docs/USAGE.md) · [CLI](docs/CLI.md)
 
@@ -14,11 +14,15 @@ Beside is a Firefox-based AI browser for macOS on Apple Silicon. It combines a c
 
 Supported actions have different completion contracts: an accepted model run, a requested print dialog, and a completed file write are not interchangeable. See [CLI semantics](docs/CLI.md) and [known limitations](docs/KNOWN_ISSUES.md).
 
-## Platform and build
+## Download v0.1.0
 
-The public source build and app checks have passed on macOS 27.2.1 (Apple Silicon). See the [validated build and compatibility limits](docs/BUILDING.md#validated-source-build). Intel macOS, Linux and Windows are not validated product targets. Firefox's macOS 11.0 deployment target does not establish compatibility for the combined app.
+Get the [developer preview and SHA-256 checksum](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0). The app requires Apple Silicon and declares macOS 13.5 as its minimum. We have not tested it on macOS 13.5. The app uses an ad-hoc signature and has no Apple notarization, so macOS may block it from opening.
 
-Build prerequisites are an existing Python 3.12.x, Docker Desktop and Xcode command-line tools. The app bundles its Node runtime; users of a built app do not need a system Node installation.
+Follow the [download and installation steps](docs/USAGE.md#install-the-preview). The DMG includes Node. You only need the build tools below if you compile Beside yourself.
+
+## Build from source
+
+Build prerequisites are an existing Python 3.12.x, Docker Desktop and Xcode command-line tools.
 
 ```sh
 python3.12 build/beside.py status
@@ -29,16 +33,16 @@ Read [BUILDING](docs/BUILDING.md) before running these commands. Preparation dow
 
 ## CLI quick look
 
-Use the launcher inside your built app; it uses the bundled runtime:
+For an app installed in Applications, run the bundled launcher. For a source build, replace `/Applications` with `.local/dist`.
 
 ```sh
-.local/dist/Beside.app/Contents/Resources/beside/cli/beside help
-.local/dist/Beside.app/Contents/Resources/beside/cli/beside status --json
-.local/dist/Beside.app/Contents/Resources/beside/cli/beside capabilities --json
+/Applications/Beside.app/Contents/Resources/beside/cli/beside help
+/Applications/Beside.app/Contents/Resources/beside/cli/beside status --json
+/Applications/Beside.app/Contents/Resources/beside/cli/beside capabilities --json
 ```
 
 After opening the app, the same launcher supports `windows list`, `tabs list`, `models list` and `accounts status`. Multiple running instances require an explicit target. See [examples](docs/CLI.md).
 
 ## Development and licensing
 
-See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), and [security reporting](SECURITY.md). Original Beside code is licensed under [GPL-3.0-or-later](LICENSE). Firefox-derived code and dependencies retain their applicable upstream licenses and notices. See [licensing boundaries](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md), including the two outstanding package-notice questions before runtime redistribution.
+See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), and [security reporting](SECURITY.md). Original Beside code is licensed under [GPL-3.0-or-later](LICENSE). Firefox-derived code and dependencies retain their applicable upstream licenses and notices. See [licensing boundaries](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md), including the two [unresolved package notices](THIRD_PARTY_NOTICES.md#open-notices-for-v010).

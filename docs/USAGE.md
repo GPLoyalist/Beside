@@ -1,6 +1,16 @@
 # Using Beside
 
-Build and open the app using [BUILDING](BUILDING.md). The conversation panel and browser are part of the same app. Browser control does not require a model account; sending a model request does.
+The conversation panel and browser are part of the same app. Browser control works without a model account. To send a model request, configure a connection below.
+
+## Install the preview
+
+1. On an Apple Silicon Mac, download `Beside-v0.1.0-macOS-arm64.dmg` and `SHA256SUMS` from [v0.1.0](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0) into the same folder.
+2. In Terminal, change to that folder and run `shasum -a 256 -c SHA256SUMS`. If the DMG does not report `OK`, stop before opening it.
+3. Open the verified DMG, drag Beside to Applications and eject the disk image. Open Beside from Applications.
+
+The app declares macOS 13.5 as its minimum. Runtime behavior on 13.5 remains unverified. The checksum checks download integrity. The app is ad-hoc signed and has no Apple notarization, so macOS may block it from opening.
+
+Check [Releases](https://github.com/GPLoyalist/Beside/releases) for updates. For a local build, follow [Building Beside](BUILDING.md).
 
 ## Choose a model connection
 
