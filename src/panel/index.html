@@ -33,7 +33,7 @@
   </dialog>
 
   <dialog id="settings-dialog" class="layer sheet" aria-labelledby="settings-title">
-    <nav class="settings-nav" aria-label="설정 항목"><h2>설정</h2><span>모델</span><button type="button" data-settings-section="chatgpt-settings" aria-current="true">ChatGPT 계정</button><button type="button" data-settings-section="api-settings">API 키</button><button type="button" data-settings-section="local-settings">로컬 · 호환 API</button><span>대화</span><button type="button" data-settings-section="chat-settings">응답 중 메시지</button><span id="feature-nav" hidden>기능</span><button type="button" id="password-nav" data-settings-section="password-settings" hidden>비밀번호</button><span>브라우저</span><button type="button" id="browser-settings">일반 설정 ↗</button></nav>
+    <nav class="settings-nav" aria-label="설정 항목"><h2>설정</h2><span>모델</span><button type="button" data-settings-section="chatgpt-settings" aria-current="true">ChatGPT 계정</button><button type="button" data-settings-section="api-settings">API 키</button><button type="button" data-settings-section="local-settings">로컬 · 호환 API</button><span>대화</span><button type="button" data-settings-section="chat-settings">응답 중 메시지</button><span id="feature-nav" hidden>기능</span><button type="button" id="password-nav" data-settings-section="password-settings" hidden>비밀번호</button><button type="button" id="extensions-nav" data-settings-section="extensions-settings" hidden>확장 프로그램</button><span>브라우저</span><button type="button" id="browser-settings">일반 설정 ↗</button></nav>
     <div class="sheet-header"><h2 id="settings-title">모델 연결</h2><button type="button" class="icon-button" data-close="settings-dialog" aria-label="설정 닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <section id="settings" class="sheet-body" hidden>
       <fieldset id="chatgpt-settings" class="settings-card"><legend>ChatGPT 구독</legend>
@@ -143,6 +143,24 @@
           </div>
         </div>
         <p id="pw-status" class="settings-status" role="status" aria-live="polite"></p>
+      </section>
+      <section id="extensions-settings" class="settings-card settings-page" aria-label="확장 프로그램" hidden>
+        <div class="settings-section">
+          <h3>확장 프로그램</h3>
+          <p class="section-hint">Bitwarden 같은 Firefox 확장 프로그램을 설치하고 관리해요. 설치와 권한 승인은 Firefox 부가 기능 관리자에서 진행돼요.</p>
+          <div class="settings-group">
+            <div class="settings-row"><div class="row-text"><h4>Firefox Add-ons 둘러보기</h4><p>Bitwarden 같은 확장 프로그램을 찾아 설치 페이지를 열어요</p></div>
+              <div class="row-control"><button id="ext-browse" type="button" class="row-button">Add-ons 찾기</button></div></div>
+            <div class="settings-row"><div class="row-text"><h4>부가 기능 관리자</h4><p>Firefox의 확장 설치·권한 승인 화면을 열어요</p></div>
+              <div class="row-control"><button id="ext-manager" type="button" class="row-button">부가 기능 관리</button></div></div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3>설치된 확장 프로그램</h3>
+          <div id="extensions-list" class="settings-group"></div>
+          <div class="auth-actions secondary-actions"><button id="ext-refresh" type="button" class="row-button">새로고침</button></div>
+          <p id="ext-status" class="settings-status" role="status" aria-live="polite"></p>
+        </div>
       </section>
     </section>
   </dialog>

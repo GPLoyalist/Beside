@@ -1,9 +1,10 @@
 // Exact AddonManager identities and operation permissions, as in about:addons.
-export function createExtensionsControl({ AddonManager }) {
+export function createExtensionsControl({ AddonManager, includeLocked = false }) {
   const fail = reason => ({ error: 'management_failed', reason });
   const row = a => ({ id: a.id, name: a.name, version: a.version, active: !!a.isActive,
     userDisabled: !!a.userDisabled, canEnable: !!(a.permissions & AddonManager.PERM_CAN_ENABLE),
-    canDisable: !!(a.permissions & AddonManager.PERM_CAN_DISABLE), canRemove: !!(a.permissions & AddonManager.PERM_CAN_UNINSTALL) });
+    canDisable: !!(a.permissions & AddonManager.PERM_CAN_DISABLE), canRemove: !!(a.permissions & AddonManager.PERM_CAN_UNINSTALL),
+    ...(includeLocked ? { locked: !!(a.isSystem || a.isBuiltin) } : {}) });
   return async (action, params, deadline) => {
     let started = false;
     try {
@@ -37,6 +38,39 @@ export function createExtensionsControl({ AddonManager }) {
 export function handleExtensions(action, params, deadline) {
   const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
   return createExtensionsControl({ AddonManager })(action, params, deadline);
+}
+
+// Panel settings page: list/toggle/remove installed extensions through the same
+// AddonManager checks as the CLI, and open Firefox's native Add-ons Manager or
+// AMO in a regular tab for installing extensions such as Bitwarden.
+export function createExtensionsUI({ handleExtensions, openAddonsManager, openURL, now = Date.now }) {
+  return async (win, data) => {
+    const action = data?.action;
+    const fail = reason => ({ ok: false, action, error: 'management_failed', reason });
+    const deadline = now() + 15000;
+    if (action === 'open-manager') { openAddonsManager(win); return { ok: true, action }; }
+    if (action === 'browse') { openURL(win, 'https://addons.mozilla.org/firefox/'); return { ok: true, action }; }
+    if (!['list', 'enable', 'disable', 'remove'].includes(action)) return fail('invalid');
+    const visible = items => (Array.isArray(items) ? items : []).filter(item => item && item.locked !== true);
+    if (action === 'list') {
+      const result = await handleExtensions('list', {}, deadline);
+      return result.error ? fail(result.reason) : { ok: true, action: 'list', state: { items: visible(result.items) } };
+    }
+    if (typeof data.id !== 'string' || !data.id || data.id.length > 256) return fail('invalid');
+    const result = await handleExtensions(action, { id: data.id }, deadline);
+    if (result.error) return fail(result.reason);
+    const listed = await handleExtensions('list', {}, deadline);
+    return listed.error ? { ok: true, action, id: data.id, result, state: null }
+      : { ok: true, action, id: data.id, result, state: { items: visible(listed.items) } };
+  };
+}
+export function handleExtensionsUI(win, data) {
+  const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
+  return createExtensionsUI({
+    handleExtensions: createExtensionsControl({ AddonManager, includeLocked: true }),
+    openAddonsManager: w => w.BrowserAddonUI.openAddonsMgr(),
+    openURL: (w, url) => w.openTrustedLinkIn(url, 'tab'),
+  })(win, data);
 }
 
 

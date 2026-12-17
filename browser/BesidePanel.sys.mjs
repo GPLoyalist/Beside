@@ -3,6 +3,7 @@ import { CustomizableUI } from 'moz-src:///browser/components/customizableui/Cus
 import { createNavigation } from 'resource:///modules/BesideNavigation.sys.mjs';
 import { BesidePages } from 'resource:///modules/BesidePages.sys.mjs';
 import { BesidePasswords } from 'resource:///modules/BesidePasswords.sys.mjs';
+import { handleExtensionsUI } from 'resource:///modules/BesideExtensions.sys.mjs';
 
 const panels = new WeakMap();
 let initialized = false;
@@ -124,6 +125,10 @@ export function attachPanel(win) {
       else if (data.type === 'passwords') {
         if (data.action === 'open-list') panel.showPage();
         BesidePasswords.request(win, data).then(reply => panel.send({ type: 'passwords', ...reply })).catch(() => panel.send({ type: 'passwords', result: { action: data.action, ok: false } }));
+      }
+      else if (data.type === 'extensions' && ['list', 'enable', 'disable', 'remove', 'open-manager', 'browse'].includes(data.action)) {
+        handleExtensionsUI(win, data).then(reply => panel.send({ type: 'extensions', ...reply }))
+          .catch(() => panel.send({ type: 'extensions', action: data.action, ok: false, error: 'unavailable' }));
       }
       else if (data.type === 'tabs' && Number.isSafeInteger(data.nonce)) {
         // @ chooser: tab metadata and opaque references for this window only.

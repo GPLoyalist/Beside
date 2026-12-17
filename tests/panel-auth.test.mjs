@@ -1630,3 +1630,36 @@ test('hub search waits for composition, drops an older query’s answer, pages o
   assert.deepEqual([cards().map(card => card.dataset.sessionId), f.node('hub-empty').hidden], [['old-session'], true]);
   assert.equal(pending.length, 8);
 });
+
+test('extension settings list installed Firefox extensions and send only native management requests', async () => {
+  const f = fixture(); await f.boot();
+  f.hooks.handleShellCommand({ type: 'init', mode: 'side' });
+  assert.equal(f.node('extensions-nav').hidden, false);
+  f.node('settings-toggle').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'list' });
+  const active = { id: 'bitwarden@bitwarden.com', name: 'Bitwarden Password Manager', version: '2026.12', active: true, userDisabled: false,
+    canEnable: false, canDisable: true, canRemove: true };
+  const builtin = { id: 'formautofill@mozilla.org', name: 'Form Autofill', version: '1.0.1', active: true, userDisabled: false,
+    canEnable: false, canDisable: true, canRemove: false };
+  f.hooks.handleShellCommand({ type: 'extensions', ok: true, action: 'list', state: { items: [active, builtin] } });
+  const list = f.node('extensions-list');
+  assert.match(list.textContent, /Bitwarden Password Manager/);
+  assert.match(list.textContent, /v2026\.12 · 사용 중/);
+  const buttons = () => within(list, node => node.tagName === 'button');
+  assert.equal(buttons().filter(button => button.textContent === '삭제').length, 1);
+  assert.equal(buttons().filter(button => button.textContent === '사용 중지').length, 2);
+  buttons().find(button => button.textContent === '사용 중지').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'disable', id: active.id });
+  f.hooks.handleShellCommand({ type: 'extensions', ok: true, action: 'disable', id: active.id, state: { items: [{ ...active, active: false, userDisabled: true, canEnable: true, canDisable: false }, builtin] } });
+  assert.match(list.textContent, /사용 중지됨/);
+  buttons().find(button => button.textContent === '사용').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'enable', id: active.id });
+  f.hooks.handleShellCommand({ type: 'extensions', ok: false, action: 'enable', id: active.id, error: 'management_failed', reason: 'locked' });
+  assert.match(f.node('ext-status').textContent, /내장 또는 시스템 확장/);
+  f.node('ext-manager').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'open-manager' });
+  f.node('ext-browse').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'browse' });
+  f.node('ext-refresh').onclick();
+  assert.deepEqual(f.shell.filter(request => request.type === 'extensions').at(-1), { type: 'extensions', action: 'list' });
+});

@@ -12,6 +12,10 @@ The app declares macOS 13.5 as its minimum. Runtime behavior on 13.5 remains unv
 
 Check [Releases](https://github.com/GPLoyalist/Beside/releases) for updates. For a local build, follow [Building Beside](BUILDING.md).
 
+## Extensions and browser features
+
+The panel's settings include an Extensions page for listing installed Firefox extensions and enabling, disabling, or removing them. Installing new extensions (for example, Bitwarden) and approving their permissions stays in Firefox's native Add-ons Manager, available from the same page, or from the Firefox Add-ons site opened in a normal tab. The page never installs code or approves permissions on its own.
+
 ## Choose a model connection
 
 Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. OpenGateway is available as a built-in OpenAI-compatible provider (`https://apis.opengateway.ai/v1`); enter its key under API 키 and choose one of its prefixed model names. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.

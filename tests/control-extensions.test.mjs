@@ -44,3 +44,19 @@ test('locked, unseen permission prompt, missing, expired and late native failure
   f.add('a@test', { async uninstall() {} });
   assert.equal((await f.handle('remove', { id: 'a@test' }, until())).reason, 'unknown');
 });
+
+test('panel listing can mark built-in and system extensions as locked', async () => {
+  const f = fixture();
+  f.add('user@test');
+  f.add('builtin@test', { isBuiltin: true });
+  f.add('system@test', { isSystem: true });
+  const handle = createExtensionsControl({ AddonManager: {
+    PERM_CAN_ENABLE: 1, PERM_CAN_DISABLE: 2, PERM_CAN_UNINSTALL: 4,
+    async getAddonsByTypes(types) { assert.deepEqual(types, ['extension']); return [...f.rows.values()]; },
+    async getAddonByID(id) { return f.rows.get(id) ?? null; },
+  }, includeLocked: true });
+  const rows = (await handle('list', {}, until())).items;
+  assert.deepEqual(rows.map(row => [row.id, row.locked]), [
+    ['user@test', false], ['builtin@test', true], ['system@test', true],
+  ]);
+});

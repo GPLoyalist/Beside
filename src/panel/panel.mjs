@@ -13,6 +13,7 @@ let historyItems = [], activeTool = null, followNextRender = true;
 let pendingAsk = null;
 let nativeShell = false, lastShellState = '', pendingShellCommand = null;
 let passwords = null, excludedShown = false;
+let extensions = null;
 // @ attachments of the draft on screen. Each conversation's draft keeps its own;
 // references are opaque and only the browser can turn one into page text.
 let attachments = [], mention = null, mentionDismissed = null, composing = false, submitHoldUntil = 0, tabNonce = 0, checkingTabs = false;
@@ -288,7 +289,7 @@ function syncShell() {
 }
 function handleShellCommand(data) {
   if (!data || typeof data !== 'object') return;
-  if (data.type === 'init') { nativeShell = true; $('panel-hide').hidden = $('panel-expand').hidden = false; $('feature-nav').hidden = $('password-nav').hidden = false; document.documentElement.dataset.mode = data.mode || 'side'; controls(); return; }
+  if (data.type === 'init') { nativeShell = true; $('panel-hide').hidden = $('panel-expand').hidden = false; $('feature-nav').hidden = $('password-nav').hidden = $('extensions-nav').hidden = false; document.documentElement.dataset.mode = data.mode || 'side'; controls(); return; }
   if (data.type === 'tabs') {
     if (Number.isSafeInteger(data.reply)) tabReplies.get(data.reply)?.(data);
     if (Array.isArray(data.stale)) { tabCache.loadedAt = 0; markStale(data.stale); }
@@ -298,6 +299,14 @@ function handleShellCommand(data) {
     const hadTouchId = passwords?.touchId === true;
     if (data.state && typeof data.state === 'object') { passwords = data.state; renderPasswords(); }
     if (data.result && typeof data.result === 'object') passwordResult(data.result, hadTouchId);
+    return;
+  }
+  if (data.type === 'extensions') {
+    if (data.state && typeof data.state === 'object') { extensions = data.state; renderExtensions(); }
+    if (data.ok === false) $('ext-status').textContent = extensionError(data);
+    else if (data.action === 'enable') $('ext-status').textContent = '확장 프로그램을 사용하도록 설정했어요.';
+    else if (data.action === 'disable') $('ext-status').textContent = '확장 프로그램을 사용 중지했어요.';
+    else if (data.action === 'remove') $('ext-status').textContent = '확장 프로그램을 삭제했어요.';
     return;
   }
   if (data.type === 'mode') { closeMention(); document.documentElement.dataset.mode = data.mode; $('panel-expand').title = data.mode === 'full' ? '옆 패널로 보기' : '대화 펼치기'; $('panel-expand').setAttribute('aria-label', $('panel-expand').title);
@@ -365,11 +374,11 @@ function openSettings(keyProvider) {
   if (document.documentElement.dataset.mode === 'full') document.querySelector('[data-settings-section="' + (keyProvider ? 'api-settings' : 'chatgpt-settings') + '"]').click();
   else showAllSettings();
   refreshConnections().catch(error => status(humanError(error)));
-  if (nativeShell) passwordRequest({ action: 'state' });
+  if (nativeShell) { passwordRequest({ action: 'state' }); extensionRequest({ action: 'list' }); }
 }
-// The narrow panel stacks every section; passwords need the browser-owned shell.
+// The narrow panel stacks every section; passwords and extensions need the browser-owned shell.
 function showAllSettings() {
-  for (const card of document.querySelectorAll('.settings-card')) card.hidden = card.id === 'password-settings' && !nativeShell;
+  for (const card of document.querySelectorAll('.settings-card')) card.hidden = (card.id === 'password-settings' || card.id === 'extensions-settings') && !nativeShell;
   $('settings-models').hidden = false;
 }
 function labelModel() {
@@ -2134,10 +2143,61 @@ for (const button of document.querySelectorAll('[data-settings-section]')) butto
   for (const card of $('settings').querySelectorAll('.settings-card')) card.hidden = card.id !== button.dataset.settingsSection;
   for (const item of document.querySelectorAll('[data-settings-section]')) item.setAttribute('aria-current', String(item === button));
   $('settings-title').textContent = button.textContent;
-  const passwordPage = button.dataset.settingsSection === 'password-settings';
-  $('settings-models').hidden = passwordPage;
-  if (passwordPage) passwordRequest({ action: 'state' });
+  const page = button.dataset.settingsSection;
+  const fullPage = page === 'password-settings' || page === 'extensions-settings';
+  $('settings-models').hidden = fullPage;
+  if (page === 'password-settings') passwordRequest({ action: 'state' });
+  if (page === 'extensions-settings') { $('ext-status').textContent = ''; extensionRequest({ action: 'list' }); }
 };
+
+// Extension settings delegate to the browser parent's AddonManager adapter.
+// Installing new extensions still uses Firefox's native Add-ons Manager and
+// permission prompts; the panel only manages extensions already installed.
+function extensionRequest(data) { shellRequest({ type: 'extensions', ...data }); }
+const extensionErrors = {
+  invalid: '잘못된 요청이에요.',
+  locked: '내장 또는 시스템 확장 프로그램은 변경할 수 없어요.',
+  not_found: '확장 프로그램을 찾을 수 없어요.',
+  already_enabled: '이미 사용 중인 확장 프로그램이에요.',
+  unsupported: '이 확장 프로그램은 패널에서 전환할 수 없어요. Firefox 부가 기능 관리에서 설정해 주세요.',
+  unavailable: '브라우저에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  read_failed: '설치된 확장 프로그램을 읽지 못했어요.',
+};
+function extensionError(data) { return extensionErrors[data?.reason || data?.error] || '확장 프로그램 요청을 완료하지 못했어요.'; }
+function renderExtensions() {
+  const list = $('extensions-list'); list.replaceChildren();
+  const items = Array.isArray(extensions?.items) ? extensions.items : [];
+  if (!items.length) {
+    const empty = document.createElement('p'); empty.className = 'section-hint'; empty.textContent = '설치된 확장 프로그램이 없어요.';
+    list.append(empty); return;
+  }
+  for (const item of items) {
+    if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue;
+    const row = document.createElement('div'); row.className = 'settings-row';
+    const text = document.createElement('div'); text.className = 'row-text';
+    const title = document.createElement('h4'); title.textContent = item.name || item.id;
+    const desc = document.createElement('p');
+    desc.textContent = (item.version ? 'v' + item.version + ' · ' : '') + (item.active ? '사용 중' : item.userDisabled ? '사용 중지됨' : '비활성');
+    text.append(title, desc);
+    const controls = document.createElement('div'); controls.className = 'row-control';
+    const button = (label, action, className = 'row-button') => {
+      const node = document.createElement('button'); node.type = 'button'; node.className = className; node.textContent = label;
+      node.onclick = () => { $('ext-status').textContent = ''; extensionRequest({ action, id: item.id }); };
+      return node;
+    };
+    if (item.active && item.canDisable) controls.append(button('사용 중지', 'disable'));
+    else if (!item.active && item.canEnable) controls.append(button('사용', 'enable'));
+    if (item.canRemove) {
+      const remove = button('삭제', 'remove', 'row-button destructive');
+      remove.onclick = () => {
+        if (typeof confirm === 'function' && !confirm(item.name + ' 확장 프로그램을 삭제할까요?')) return;
+        $('ext-status').textContent = ''; extensionRequest({ action: 'remove', id: item.id });
+      };
+      controls.append(remove);
+    }
+    row.append(text, controls); list.append(row);
+  }
+}
 
 // Password settings mirror Aside's page. The browser parent owns every value and
 // returns the resulting state; controls never keep a value it did not confirm.
@@ -2218,6 +2278,9 @@ $('pw-exclude-form').onsubmit = event => {
   if (host) passwordRequest({ action: 'exclude', host: host.slice(0, 253) });
 };
 $('browser-settings').onclick = () => shellRequest({type:'browser-settings'});
+$('ext-browse').onclick = () => { $('ext-status').textContent = ''; extensionRequest({ action: 'browse' }); };
+$('ext-manager').onclick = () => { $('ext-status').textContent = ''; extensionRequest({ action: 'open-manager' }); };
+$('ext-refresh').onclick = () => { $('ext-status').textContent = ''; extensionRequest({ action: 'list' }); };
 for (const [id, action] of [['composer-files', () => $('file-input').click()], ['composer-compact', () => requestCompact()], ['composer-new', () => startNewChat()], ['composer-model', () => openLayer('model-picker')], ['composer-settings', () => openSettings()]]) {
   $(id).onclick = () => { $('composer-options').hidePopover(); action(); };
 }
