@@ -6,8 +6,10 @@ import { mkdtemp, mkdir, readdir, realpath, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanupNativeRecord } from './native-vault-cleanup.mjs';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { Connections } from '../src/connections.mjs';
 import { KeychainVault, isAuthorizationUrl } from '../src/auth/vault.mjs';
 
 const helperPath = fileURLToPath(new URL('../.local/runtime/beside-credential-vault', import.meta.url));
@@ -22,7 +24,6 @@ class FakeChild extends EventEmitter {
         if (request.op === 'init') this.respond(request.id, { accountId: '11111111-1111-8111-8111-111111111111' });
         else if (request.op === 'replace') { this.record = structuredClone(request.record); this.respond(request.id); }
         else if (request.op === 'load') this.respond(request.id, this.record ?? null);
-        else if (request.op === 'delete') { this.record = null; this.respond(request.id); }
         else if (request.op === 'close') { this.respond(request.id); if (!ignoreClose) setTimeout(() => this.exit(), delayedExit ? 30 : 0); }
         else if (request.op === 'openAuthorization') this.respond(request.id);
       }); done();
@@ -43,7 +44,7 @@ test('credential records only use private stdin/stdout; helper argv/env contain 
   assert.deepEqual(f.spawnCall()[1], []); assert.deepEqual(f.spawnCall()[2].env, { PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8' });
   assert.ok(!JSON.stringify(f.spawnCall()).includes('synthetic-secret')); assert.equal((await f.vault.load()).token, 'synthetic-secret');
   await f.vault.replace({ token: 'replacement' }); assert.deepEqual(await f.vault.load(), { token: 'replacement' });
-  await f.vault.delete(); assert.equal(await f.vault.load(), null);
+  assert.equal(f.vault.delete, undefined);
 });
 test('exact authorization URL allowlist rejects everything else before transport initialization', async () => {
   const f = await fake();
@@ -74,7 +75,7 @@ test('uncooperative own helper is terminated within bounded close', async () => 
 });
 for (const stream of ['stdout', 'stderr', 'stdin']) test(`${stream} errors fail closed and late responses cannot be accepted`, async t => {
   const f = await fake(); t.after(() => f.vault.close()); await f.vault.init(); let notified = 0; f.vault.subscribe(() => notified++);
-  f.child[stream].emit('error', new Error('synthetic-secret')); assert.equal(notified, 1); assert.equal(f.vault.accountId, null);
+  f.child[stream].emit('error', new Error('synthetic-secret')); assert.equal(notified, 1); await assert.rejects(f.vault.init(), code('VAULT_UNAVAILABLE'));
   await assert.rejects(f.vault.load(), code('VAULT_UNAVAILABLE')); f.child.respond(999, { token: 'late-secret' });
   await assert.rejects(f.vault.replace({ token: 'synthetic-secret' }), code('VAULT_UNAVAILABLE'));
 });
@@ -97,9 +98,9 @@ test('native exclusive ownership, observed child exit and immediate lock reuse',
   const lockPath = await ownLock(); let pid;
   const first = new KeychainVault({ helperPath, lockPath, spawnImpl: (...args) => { const child = spawn(...args); pid = child.pid; return child; } });
   const second = new KeychainVault({ helperPath, lockPath }); t.after(async () => { await first.close(); await second.close(); });
-  await first.init(); const account = first.accountId; await assert.rejects(second.init(), code('VAULT_BUSY')); await second.close();
+  const account = await first.init(); await assert.rejects(second.init(), code('VAULT_BUSY')); await second.close();
   await first.close(); assert.equal(gone(pid), true);
-  const again = new KeychainVault({ helperPath, lockPath }); await again.init(); assert.equal(again.accountId, account); await again.close();
+  const again = new KeychainVault({ helperPath, lockPath }); assert.equal(await again.init(), account); await again.close();
   t.diagnostic(`native lock reusable; helper PID ${pid} gone; path ${lockPath}; account ${account}`);
 });
 test('native rejects noncanonical lock names before creating a file', { skip: !native }, async () => {
@@ -121,14 +122,14 @@ test('native rejects noncanonical lock names before creating a file', { skip: !n
 });
 test('native renamed/replaced lock directory invalidates the old helper', { skip: !native }, async t => {
   const lockPath = await ownLock(); const directory = join(lockPath, '..'); const first = new KeychainVault({ helperPath, lockPath }); const second = new KeychainVault({ helperPath, lockPath });
-  t.after(async () => { await first.close(); await second.close(); }); await first.init(); const account = first.accountId;
-  await rename(directory, directory + '-moved'); await mkdir(directory, { mode: 0o700 }); await second.init(); assert.equal(second.accountId, account);
+  t.after(async () => { await first.close(); await second.close(); }); const account = await first.init();
+  await rename(directory, directory + '-moved'); await mkdir(directory, { mode: 0o700 }); assert.equal(await second.init(), account);
   await assert.rejects(first.load(), e => ['VAULT_UNAVAILABLE', 'VAULT_OWNER_LOST'].includes(e.code));
   await first.close(); await second.close(); t.diagnostic(`replaced directory rejected; retained test paths ${directory} and ${directory}-moved; account ${account}`);
 });
 test('native unique test Keychain item whole-record replacement and exact cleanup', { skip: !native }, async t => {
   const lockPath = await ownLock(); const vault = new KeychainVault({ helperPath, lockPath }); let wrote = false;
-  await vault.init(); const account = vault.accountId;
+  const account = await vault.init();
   try {
     assert.equal(await vault.load(), null);
     try { await vault.replace({ version: 1, token: 'synthetic-native-one' }); wrote = true; }
@@ -136,10 +137,37 @@ test('native unique test Keychain item whole-record replacement and exact cleanu
     assert.deepEqual(await vault.load(), { version: 1, token: 'synthetic-native-one' });
     await vault.replace({ version: 2, token: 'synthetic-native-two' }); assert.deepEqual(await vault.load(), { version: 2, token: 'synthetic-native-two' });
   } finally {
-    await vault.delete(); assert.equal(await vault.load(), null); await vault.close();
+    await vault.close();
+    if (wrote) await cleanupNativeRecord(lockPath, account);
     t.diagnostic(`exact test item cleanup confirmed; service dev.beside.auth.v1; account ${account}; wrote ${wrote}; path ${lockPath}`);
   }
 });
+test('native isolated connection record survives helper restart and is removed exactly', { skip: !native }, async () => {
+  const root = await mkdtemp(join(tmpdir(), 'beside-connections-test-'));
+  const lockPath = join(root, 'connections.lock');
+  const first = new Connections(new KeychainVault({ helperPath, lockPath }));
+  let account;
+  try {
+    try {
+      await first.init(); assert.equal(first.available, true);
+      assert.equal(await first.vault.load(), null);
+      await first.setKey('openai', 'SYNTHETIC_TEST_KEY');
+      account = await first.vault.init();
+      await first.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'test-only' });
+    } finally { await first.close(); }
+    const vault = new KeychainVault({ helperPath, lockPath }), second = new Connections(vault);
+    try {
+      await second.init(); assert.equal(second.available, true);
+      assert.equal(second.state.keys.openai, 'SYNTHETIC_TEST_KEY');
+      assert.equal(second.snapshot().local[0].modelId, 'test-only');
+    } finally {
+      await second.close();
+    }
+  } finally {
+    if (account) await cleanupNativeRecord(lockPath, account);
+  }
+});
+
 test('native helper exits on its owning Node process exit', { skip: !native }, async t => {
   const lockPath = await ownLock(); const moduleUrl = new URL('../src/auth/vault.mjs', import.meta.url).href;
   const source = `import {KeychainVault} from ${JSON.stringify(moduleUrl)}; import {spawn} from 'node:child_process'; let pid; const vault=new KeychainVault({helperPath:${JSON.stringify(helperPath)},lockPath:${JSON.stringify(lockPath)},spawnImpl:(...args)=>{const child=spawn(...args);pid=child.pid;return child;}}); await vault.init(); process.stdout.write(JSON.stringify({pid})+'\\n',()=>process.exit(0));`;

@@ -134,9 +134,6 @@ static BOOL handle(NSDictionary *request) {
             s = SecItemAdd((__bridge CFDictionaryRef)q, NULL);
         }
         reply(identifier, s == errSecSuccess, nil, statusCode(s));
-    } else if ([op isEqualToString:@"delete"]) {
-        OSStatus s = SecItemDelete((__bridge CFDictionaryRef)q);
-        reply(identifier, s == errSecSuccess || s == errSecItemNotFound, nil, statusCode(s));
     } else reply(identifier, NO, nil, @"VAULT_INVALID_REQUEST");
     return YES;
 }

@@ -4,10 +4,6 @@ import { createServer } from 'node:http';
 import { brotliCompressSync } from 'node:zlib';
 import { Connections, validateEndpoint } from '../src/connections.mjs';
 import { ModelRuntime } from '../src/runtime.mjs';
-import { KeychainVault } from '../src/auth/vault.mjs';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 function vault() {
   let saved = null;
@@ -38,25 +34,6 @@ test('unavailable or corrupt storage never falls back to memory or overwrites sa
 });
 test('configured endpoints cannot carry credentials, queries, or non-HTTP schemes', () => {
   for (const endpoint of ['file:///tmp/model', 'https://user:pass@example.org/v1', 'http://localhost/v1?key=secret', 'http://localhost/v1#secret', 'http://local\\host/v1']) assert.throws(() => validateEndpoint(endpoint));
-});
-
-test('native isolated connection record survives helper restart and is removed exactly', {
-  skip: process.platform !== 'darwin' || process.env.BESIDE_NATIVE_VAULT_TEST !== '1',
-}, async () => {
-  const root = await mkdtemp(join(tmpdir(), 'beside-connections-test-'));
-  const lockPath = join(root, 'connections.lock');
-  const first = new Connections(new KeychainVault({ lockPath }));
-  try {
-    await first.init(); assert.equal(first.available, true);
-    await first.setKey('openai', 'SYNTHETIC_TEST_KEY');
-    await first.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'test-only' });
-  } finally { await first.close(); }
-  const vault = new KeychainVault({ lockPath }), second = new Connections(vault);
-  try {
-    await second.init(); assert.equal(second.available, true);
-    assert.equal(second.state.keys.openai, 'SYNTHETIC_TEST_KEY');
-    assert.equal(second.snapshot().local[0].modelId, 'test-only');
-  } finally { try { await vault.delete(); } finally { await second.close(); } }
 });
 
 for (const [key, brotli] of [['', false], ['SYNTHETIC_LOCAL_KEY', false], ['', true]]) test(`configured local model completes through real pinned SDK (${brotli ? 'Brotli' : key ? 'key' : 'no key'})`, async t => {

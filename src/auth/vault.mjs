@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir, realpath } from 'node:fs/promises';
 import { dirname, basename, join, isAbsolute } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const MAX_BYTES = 1_048_576;
 const SAFE_CODES = new Set(['VAULT_LOCKED', 'VAULT_DENIED', 'VAULT_BUSY', 'VAULT_INVALID_REQUEST', 'VAULT_UNAVAILABLE', 'VAULT_OWNER_LOST']);
@@ -22,15 +21,12 @@ export function isAuthorizationUrl(value) {
 // state is one secure record; no plaintext metadata/token fallback exists.
 export class KeychainVault {
   #helperPath; #lockPath; #spawn; #child; #ready; #pending = new Map(); #nextId = 0;
-  #listeners = new Set(); #failed = false; #closing = false; #buffer = Buffer.alloc(0); #accountId = null;
+  #listeners = new Set(); #failed = false; #closing = false; #buffer = Buffer.alloc(0);
   #exitPromise; #didExit = false; #closePromise;
-  constructor({ helperPath = fileURLToPath(new URL('../../.local/runtime/beside-credential-vault', import.meta.url)),
-    lockPath = fileURLToPath(new URL('../../.local/auth/manager.lock', import.meta.url)), spawnImpl = spawn } = {}) {
-    if (!isAbsolute(helperPath) || !isAbsolute(lockPath) || typeof spawnImpl !== 'function') throw new VaultError('VAULT_INVALID_REQUEST');
+  constructor({ helperPath, lockPath, spawnImpl = spawn } = {}) {
+    if (typeof helperPath !== 'string' || typeof lockPath !== 'string' || !isAbsolute(helperPath) || !isAbsolute(lockPath) || typeof spawnImpl !== 'function') throw new VaultError('VAULT_INVALID_REQUEST');
     this.#helperPath = helperPath; this.#lockPath = lockPath; this.#spawn = spawnImpl;
   }
-  get accountId() { return this.#accountId; } // UUID only; never credential data.
-  get lockPath() { return this.#lockPath; }
   subscribe(listener) { this.#listeners.add(listener); return () => this.#listeners.delete(listener); }
   async init() {
     if (this.#failed || this.#closing) throw new VaultError();
@@ -57,7 +53,7 @@ export class KeychainVault {
       this.#child.stderr.on('data', chunk => { stderrBytes += chunk.length; if (stderrBytes > 65_536) this.#fail(); });
       const hello = await this.#request('init', { lockPath: this.#lockPath, parentPid: process.pid });
       if (!hello || !/^[0-9a-f-]{36}$/.test(hello.accountId)) throw new VaultError();
-      this.#accountId = hello.accountId;
+      return hello.accountId;
     } catch (error) { this.#fail(); throw error instanceof VaultError ? error : new VaultError(); }
   }
   #receive(chunk) {
@@ -75,7 +71,7 @@ export class KeychainVault {
   }
   #fail() {
     if (this.#failed) return;
-    this.#failed = true; this.#accountId = null;
+    this.#failed = true; this.#ready = null;
     for (const p of this.#pending.values()) { clearTimeout(p.timer); p.reject(new VaultError()); }
     this.#pending.clear(); this.#buffer = Buffer.alloc(0);
     this.#child?.stdin.destroy(); if (!this.#closing && !this.#didExit) this.#child?.kill();
@@ -98,9 +94,6 @@ export class KeychainVault {
     if (!record || typeof record !== 'object' || Array.isArray(record)) throw new VaultError('VAULT_INVALID_REQUEST');
     await this.#request('replace', { record });
   }
-  // Exact root-bound record only. Used by isolated native tests for cleanup;
-  // profile logout normally replaces the state while preserving registrations.
-  async delete() { await this.init(); await this.#request('delete'); }
   async openAuthorizationUrl(url) {
     if (!isAuthorizationUrl(url)) throw new VaultError('VAULT_INVALID_REQUEST');
     await this.init(); await this.#request('openAuthorization', { url });
@@ -123,4 +116,3 @@ export class KeychainVault {
     this.#fail(); this.#listeners.clear();
   }
 }
-export { KeychainVault as CredentialVault };
