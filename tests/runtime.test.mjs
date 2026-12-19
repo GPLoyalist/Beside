@@ -1,3 +1,4 @@
+import { temporaryVault } from './connection-vault.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -10,7 +11,7 @@ test('real pi loop executes page tool and sends its result in the next model req
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, browser: { async request(op) {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, browser: { async request(op) {
     if (op === 'capture') return 'document';
     if (op === 'read') { reads++; return { title: 'Fixture', url: 'https://example.com/', text: 'UNIQUE_PAGE_TEXT' }; }
   } }, chatgptFetch: async (url, init) => {
@@ -50,7 +51,7 @@ test('real pi loop reads a tab attached with @ and the request names only that m
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, browser: { async request(op, scope, args) {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, browser: { async request(op, scope, args) {
     requests.push({ op, scope, args });
     if (op === 'capture') return null;
     if (op === 'attach-capture') return { scope: 'attached', pages: [{ page: '1', name: 'Fixture tab', host: 'example.com', url: 'https://example.com/', available: true }] };
@@ -124,7 +125,7 @@ test('ambient credentials do not enable auth; history opens and revoked keys can
   const previous = new Map(names.map(name => [name, process.env[name]]));
   try {
     for (const name of names) process.env[name] = 'FAKE_AMBIENT_KEY_NOT_TO_USE';
-    const runtime = new ModelRuntime();
+    const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
     for (const provider of ['openai', 'anthropic', 'google']) {
       assert.equal(await runtime.models.checkAuth(provider), undefined);
     }
@@ -157,7 +158,7 @@ for (const provider of ['openai', 'anthropic', 'google']) {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => { server.closeAllConnections(); server.close(); });
-    const runtime = new ModelRuntime();
+    const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
     const original = runtime.models.getProvider(provider);
     const candidate = runtime.models.getModels(provider).find(m => provider !== 'google' || m.id.includes('gemini'));
     assert.ok(candidate);
@@ -204,7 +205,7 @@ test('ChatGPT image input follows the account catalog; other models report their
     { slug: 'plain', display_name: 'Plain', visibility: 'list' },
     { slug: 'sees', display_name: 'Sees', visibility: 'list', input_modalities: ['text', 'image'] }] });
   assert.deepEqual([text.input, vision.input], [['text'], ['text', 'image']]);
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const catalog = runtime.catalog();
   assert.ok(catalog.some(model => model.images === true) && catalog.some(model => model.images === false));
   const vis = catalog.find(model => model.images === true);
@@ -217,7 +218,7 @@ test('real pi loop sends an attached image and file text to an image-capable Cha
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, chatgptFetch: async (url, init) => {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, chatgptFetch: async (url, init) => {
     if (url.endsWith('/models')) return Response.json({ models: [{ slug: 'vision', display_name: 'Vision', visibility: 'list', input_modalities: ['text', 'image'] }] });
     payload = JSON.parse(init.body);
     const item = { type: 'message', id: 'msg', role: 'assistant', content: [{ type: 'output_text', text: 'Seen', annotations: [] }] };
@@ -250,7 +251,7 @@ test('after an edit the real pi loop sends only the earlier history, the edited 
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, chatgptFetch: async (url, init) => {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, chatgptFetch: async (url, init) => {
     if (url.endsWith('/models')) return Response.json({ models: [{ slug: 'm', display_name: 'M', visibility: 'list' }] });
     payloads.push(JSON.parse(init.body));
     const item = { type: 'message', id: 'msg', role: 'assistant', content: [{ type: 'output_text', text: 'NEW_ANSWER', annotations: [] }] };
@@ -282,7 +283,7 @@ test('after an edit the real pi loop sends only the earlier history, the edited 
 });
 
 test('dispatch readiness matches what sending would need, without sending', async () => {
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const openai = runtime.catalog().find(model => model.provider === 'openai');
   assert.equal(runtime.canDispatch({ provider: 'openai', id: openai.id }), false);
   await runtime.setKey('openai', 'FAKE_EXPLICIT_KEY');
@@ -298,7 +299,7 @@ test('a summary request goes to the conversation’s model through pi’s summar
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, chatgptFetch: async (url, init) => {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, chatgptFetch: async (url, init) => {
     if (url.endsWith('/models')) return Response.json({ models: [{ slug: 'm', display_name: 'M', visibility: 'list' }] });
     payloads.push(JSON.parse(init.body));
     if (reply === null) return new Response('{"error":{"message":"synthetic rejection"}}', { status: 400, headers: { 'content-type': 'application/json' } });
@@ -332,7 +333,7 @@ test('a summary request goes to the conversation’s model through pi’s summar
 });
 
 test('a model output cut off by its token limit is never adopted as a complete summary', async () => {
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const model = runtime.catalog().find(item => item.provider === 'openai');
   runtime.streamModel = () => ({ result: async () => ({ stopReason: 'length', content: [{ type: 'text', text: 'Partial summary' }] }) });
   await assert.rejects(runtime.summarize(model, [{ role: 'user', content: 'Conversation', timestamp: 1 }]), /truncated/);
@@ -351,7 +352,7 @@ async function loopbackProvider(t, provider, id) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const original = runtime.models.getProvider(provider), builtin = runtime.models.getModel(provider, id);
   assert.ok(builtin, provider + '/' + id);
   const model = { ...builtin, baseUrl: `http://127.0.0.1:${server.address().port}/v1` };
@@ -408,7 +409,7 @@ test('a local compatible connection lists no levels and is never sent one', { ti
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const id = await runtime.connections.addLocal({ baseUrl: `http://127.0.0.1:${server.address().port}/v1`, modelId: 'fixture', key: '' });
   const selection = { provider: 'beside-local', id };
   assert.deepEqual(runtime.catalog().find(model => model.id === id).thinkingLevels, ['off']);
@@ -455,7 +456,7 @@ test('ChatGPT: the conversation’s level reaches the request, stays fixed throu
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1,
     getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }),
     snapshot: () => ({ activeProfileId: 'test', profiles: [{ id: 'test', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, browser: { async request(op) {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, browser: { async request(op) {
     if (op === 'capture') return 'document';
     // Even a direct change while the run waits on a tool does not reach its next request.
     if (op === 'read') { agent.state.thinkingLevel = 'low'; return { title: 'Fixture', url: 'https://example.com/', text: 'PAGE' }; }
@@ -515,7 +516,7 @@ test('ChatGPT: the conversation’s level reaches the request, stays fixed throu
 test('a model change is checked without a request: usable now, its levels and image input, a known size limit, and what of the history it cannot take', async () => {
   const auth = { subscribe: () => () => {}, getProfileEpoch: () => 1, getRequestAuth: async () => ({ accessToken: 'FAKE', epoch: 1, generation: 1 }), async close() {},
     snapshot: () => ({ activeProfileId: 'profile-a', profiles: [{ id: 'profile-a', state: 'connected' }] }) };
-  const runtime = new ModelRuntime({ auth, chatgptFetch: async () => Response.json({ models: [{ slug: 'chat-model', display_name: 'Chat', visibility: 'list',
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, chatgptFetch: async () => Response.json({ models: [{ slug: 'chat-model', display_name: 'Chat', visibility: 'list',
     supported_reasoning_levels: [{ effort: 'low' }, { effort: 'high' }] }, { slug: 'listed-model', display_name: 'Listed', visibility: 'list', context_window: 272000 },
     { slug: 'odd-model', display_name: 'Odd', visibility: 'list', context_window: '272000' }] }) });
   const original = runtime.models.getProvider('openai'), gpt = runtime.models.getModel('openai', 'gpt-5.4');
@@ -563,7 +564,7 @@ test('a model change is checked without a request: usable now, its levels and im
 });
 
 test('a conversation’s agent changes model only between requests; checks can ask about the next model', async () => {
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   await runtime.setKey('openai', 'FAKE_EXPLICIT_KEY');
   const local = await runtime.connections.addLocal({ baseUrl: 'http://127.0.0.1:9/v1', modelId: 'local-model' });
   const agent = runtime.createAgent({ model: { provider: 'openai', id: 'gpt-5.4' }, messages: [], sessionId: 'switch' });

@@ -1,3 +1,4 @@
+import { temporaryVault } from './connection-vault.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -48,7 +49,7 @@ for (const [key, brotli] of [['', false], ['SYNTHETIC_LOCAL_KEY', false], ['', t
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const runtime = new ModelRuntime(); t.after(() => runtime.close());
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() }); t.after(() => runtime.close());
   const id = await runtime.connections.addLocal({ baseUrl: `http://127.0.0.1:${server.address().port}/v1`, modelId: 'actual-model', key });
   const model = { provider: 'beside-local', id };
   const agent = runtime.createAgent({ model, messages: [], sessionId: 'synthetic-local-test' });
@@ -60,4 +61,14 @@ for (const [key, brotli] of [['', false], ['SYNTHETIC_LOCAL_KEY', false], ['', t
   assert.equal(agent.state.messages.at(-1).content[0].text, 'Local OK');
   await runtime.connections.removeLocal(id); await agent.prompt('Must not dispatch');
   assert.equal(requests.length, 1); assert.equal(agent.state.messages.at(-1).stopReason, 'error');
+});
+
+test('a missing vault cannot accept credentials or local connections', async () => {
+  const runtime = new ModelRuntime();
+  await runtime.init();
+  assert.equal(runtime.connections.snapshot().available, false);
+  await assert.rejects(runtime.setKey('openai', 'SYNTHETIC'), { code: 'storage_unavailable' });
+  await assert.rejects(runtime.connections.addLocal({ baseUrl: 'https://example.invalid', modelId: 'm' }), { code: 'storage_unavailable' });
+  assert.deepEqual(runtime.connections.state.keys, {});
+  await runtime.close();
 });

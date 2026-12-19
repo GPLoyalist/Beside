@@ -558,7 +558,7 @@ let phase = 'start';
     await content(browser, 'for(const dialog of doc.querySelectorAll("dialog[open]")) dialog.close(); return true;');
     phase = 'autocompact-key';
     await content(browser, 'doc.getElementById("settings-toggle").click(); doc.querySelector("[data-settings-section=api-settings]").click(); doc.getElementById("key-note").textContent=""; doc.getElementById("key-provider").value="groq"; doc.getElementById("key").value="beside-verify-key"; doc.getElementById("key-form").requestSubmit(); return true;');
-    await until(async () => await content(browser, 'return doc.getElementById("key-note").textContent === "테스트 모드: 키를 메모리에만 저장했어요.";'));
+    await until(async () => await content(browser, 'return doc.getElementById("key-note").textContent === "API 키를 적용했어요.";'));
     await content(browser, 'doc.querySelector("[data-close=settings-dialog]").click(); return true;');
     const open = async title => {
       panel.command('history');

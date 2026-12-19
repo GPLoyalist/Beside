@@ -1383,8 +1383,8 @@ $('key-form').onsubmit = async event => {
   const provider = $('key-provider').value;
   if (!provider || !$('key').value.trim()) return;
   try {
-    const result = await api('keys', { provider, key: $('key').value }); $('key').value = '';
-    $('key-note').textContent = result.persistent ? 'API 키를 Keychain에 저장했어요.' : '테스트 모드: 키를 메모리에만 저장했어요.';
+    await api('keys', { provider, key: $('key').value }); $('key').value = '';
+    $('key-note').textContent = 'API 키를 적용했어요.';
     await reloadModels();
   } catch (error) { status(humanError(error)); }
 };

@@ -20,7 +20,7 @@ The API key picker combines pi's bundled models with [Beside's dated provider ca
 
 Catalog entries describe published capabilities. Access, tool calling and model availability can vary by account. A model can reason automatically even when the panel offers no effort selector. When OpenGateway omits the output limit, ordinary prompts use its server default. Prices are estimates in USD per million text tokens. OpenGateway uses list rates before promotions. Unpublished rates can count as zero in estimates. Check the provider's billing page for actual charges.
 
-Connections and authentication belong to the app profile. The credential helper uses macOS Keychain; an unavailable or denied helper does not trigger a plaintext credential fallback. Do not share profile directories, run-discovery files or credential exports in bug reports.
+Connections and authentication belong to the app profile. The credential helper uses macOS Keychain. If the helper is unavailable, Beside rejects connection changes. Retry after restoring Keychain access. Do not share profile directories, run-discovery files or credential exports in bug reports.
 
 The CLI's `models list`, `connections list` and `accounts status` show local metadata without silently refreshing remote catalogs. Model eligibility depends on provider, account, configuration and attachment support. Use `help` and `schema` for the exact version you built. For CLI key entry, use the explicit stdin option; never put a key in shell arguments or an issue report.
 

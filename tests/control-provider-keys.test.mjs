@@ -1,3 +1,4 @@
+import { temporaryVault } from './connection-vault.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -5,7 +6,7 @@ import { ModelRuntime } from '../src/runtime.mjs';
 import { createWriteFixture, cli, MODEL } from './control-ai-write-fixture.mjs';
 
 async function fixture(t) {
-  const f = await createWriteFixture(t), runtime = new ModelRuntime();
+  const f = await createWriteFixture(t), runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   const vault = { writes: 0, subscribe() { return () => {}; }, async replace() { this.writes++; } };
   runtime.connections.vault = vault;
   f.runtime.setKey = runtime.setKey.bind(runtime);

@@ -1,3 +1,4 @@
+import { temporaryVault } from './connection-vault.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -11,7 +12,7 @@ const OPENGATEWAY_MODELS = catalog.providers.opengateway.models;
 test('OpenGateway is a built-in OpenAI-compatible provider gated by an explicit key', async () => {
   const previous = process.env.OPENGATEWAY_API_KEY;
   process.env.OPENGATEWAY_API_KEY = 'FAKE_AMBIENT_KEY_NOT_TO_USE';
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   try {
     const listed = runtime.catalog().filter(model => model.provider === OPENGATEWAY_PROVIDER);
     assert.deepEqual(listed.map(model => model.id), OPENGATEWAY_MODELS.map(model => model.id));
@@ -55,7 +56,7 @@ test('OpenGateway sends its prefixed model id and explicit key to chat completio
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
 
-  const runtime = new ModelRuntime();
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
   t.after(() => runtime.close());
   const provider = runtime.models.getProvider(OPENGATEWAY_PROVIDER);
   const id = 'deepseek/deepseek-v4.1-flash-eco';

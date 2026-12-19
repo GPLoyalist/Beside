@@ -1,8 +1,9 @@
+import { temporaryVault } from './connection-vault.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('connection routes require auth, return no secret, and expose configured model selection', async t => {
-  const app = createConversationServer({ directory: mkdtempSync(join(tmpdir(), 'beside-connection-http-')) });
+  const app = createConversationServer({ runtime: new ModelRuntime({ connectionVault: temporaryVault() }), directory: mkdtempSync(join(tmpdir(), 'beside-connection-http-')) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   assert.equal((await fetch(origin + '/api/connections')).status, 401);
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -26,7 +27,7 @@ import { SessionStore } from '../src/store.mjs';
 import { messageKey } from '../src/panel/message-format.mjs';
 
 test('actual HTTP/WS service authenticates, creates history and rejects a model run without a key', { timeout: 15000 }, async t => {
-  const app = createConversationServer({ directory: mkdtempSync(join(tmpdir(), 'beside-server-')) });
+  const app = createConversationServer({ runtime: new ModelRuntime({ connectionVault: temporaryVault() }), directory: mkdtempSync(join(tmpdir(), 'beside-server-')) });
   const { origin, token } = await app.listen(0);
   t.after(() => app.close());
   assert.equal((await fetch(origin + '/api/models')).status, 401);
@@ -69,7 +70,7 @@ test('file uploads are checked, held per window and conversation, and sent as st
     }
     return null;
   } };
-  const app = createConversationServer({ directory, runtime: new ModelRuntime({ browser }) });
+  const app = createConversationServer({ directory, runtime: new ModelRuntime({ connectionVault: temporaryVault(), browser }) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   const headers = { Authorization: `Bearer ${token}` };
   const upload = (name, data, { owner = 'new', context = 'window-a', type = '' } = {}) => fetch(origin + '/api/files?' + new URLSearchParams({ owner, context, name }),
@@ -146,7 +147,7 @@ test('a question edited over the socket is applied once, for its revision, and t
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => { model.closeAllConnections(); model.close(); });
   const directory = mkdtempSync(join(tmpdir(), 'beside-edit-http-'));
-  const app = createConversationServer({ directory });
+  const app = createConversationServer({ directory, runtime: new ModelRuntime({ connectionVault: temporaryVault() }) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const local = await (await fetch(origin + '/api/connections', { method: 'POST', headers,
@@ -201,7 +202,7 @@ test('a question edited over the socket is applied once, for its revision, and t
 
 test('an edit for a model that cannot send now is refused before history changes', { timeout: 15000 }, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'beside-edit-refused-'));
-  const app = createConversationServer({ directory });
+  const app = createConversationServer({ directory, runtime: new ModelRuntime({ connectionVault: temporaryVault() }) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const models = await (await fetch(origin + '/api/models', { headers })).json();
@@ -240,7 +241,7 @@ test('compacting over the socket summarizes with the conversation’s model and 
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => { model.closeAllConnections(); model.close(); });
   const directory = mkdtempSync(join(tmpdir(), 'beside-compact-http-'));
-  const app = createConversationServer({ directory });
+  const app = createConversationServer({ directory, runtime: new ModelRuntime({ connectionVault: temporaryVault() }) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const local = await (await fetch(origin + '/api/connections', { method: 'POST', headers,
@@ -314,7 +315,7 @@ async function compactionApp(t) {
   });
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => { model.closeAllConnections(); model.close(); });
-  const runtime = new ModelRuntime(), provider = runtime.models.getProvider('groq'), base = provider.getModels()[0];
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() }), provider = runtime.models.getProvider('groq'), base = provider.getModels()[0];
   runtime.models.setProvider({ ...provider, getModels: () => [{ ...base, id: 'fixture-small', name: 'Fixture small', api: 'openai-completions', reasoning: false,
     input: ['text'], baseUrl: `http://127.0.0.1:${model.address().port}/v1`, contextWindow: 6000, maxTokens: 1000 }] });
   await runtime.setKey('groq', 'FAKE_EXPLICIT_KEY');
@@ -446,7 +447,7 @@ test('a branch over the socket continues from its answer with the source’s fil
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => { model.closeAllConnections(); model.close(); });
   const directory = mkdtempSync(join(tmpdir(), 'beside-branch-http-'));
-  const app = createConversationServer({ directory });
+  const app = createConversationServer({ directory, runtime: new ModelRuntime({ connectionVault: temporaryVault() }) });
   const { origin, token } = await app.listen(0); t.after(() => app.close());
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const local = await (await fetch(origin + '/api/connections', { method: 'POST', headers,
@@ -531,7 +532,7 @@ test('the service keeps a reasoning level per conversation: refused when unsuppo
   await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
   t.after(() => { provider.closeAllConnections(); provider.close(); });
   const runtime = async () => {
-    const result = new ModelRuntime(), original = result.models.getProvider('openai');
+    const result = new ModelRuntime({ connectionVault: temporaryVault() }), original = result.models.getProvider('openai');
     const model = { ...result.models.getModel('openai', 'gpt-5.4'), baseUrl: `http://127.0.0.1:${provider.address().port}/v1` };
     result.models.setProvider({ ...original, getModels: () => [model] });
     await result.setKey('openai', 'FAKE_EXPLICIT_KEY');
@@ -617,7 +618,7 @@ test('the new-conversation reasoning default is stored apart from conversations,
   await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
   t.after(() => { provider.closeAllConnections(); provider.close(); });
   const runtime = async () => {
-    const result = new ModelRuntime(), original = result.models.getProvider('openai');
+    const result = new ModelRuntime({ connectionVault: temporaryVault() }), original = result.models.getProvider('openai');
     const model = { ...result.models.getModel('openai', 'gpt-5.4'), baseUrl: `http://127.0.0.1:${provider.address().port}/v1` };
     result.models.setProvider({ ...original, getModels: () => [model] });
     await result.setKey('openai', 'FAKE_EXPLICIT_KEY');
@@ -711,7 +712,7 @@ async function followUpService(t, { answer, browser = null }) {
   await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
   t.after(() => { provider.closeAllConnections(); provider.close(); });
   const runtime = async () => {
-    const result = new ModelRuntime({ browser }), original = result.models.getProvider('openai');
+    const result = new ModelRuntime({ connectionVault: temporaryVault(), browser }), original = result.models.getProvider('openai');
     const model = { ...result.models.getModel('openai', 'gpt-5.4'), baseUrl: `http://127.0.0.1:${provider.address().port}/v1` };
     result.models.setProvider({ ...original, getModels: () => [model] });
     await result.setKey('openai', 'FAKE_EXPLICIT_KEY');
@@ -926,7 +927,7 @@ async function modelService(t, { api = n => ({ text: 'API_' + n }), browser = nu
   const directory = mkdtempSync(join(tmpdir(), 'beside-model-change-http-'));
   const service = { bodies, accounts, directory, app: null, runtime: null, origin: null, token: null, local: null };
   service.start = async () => {
-    const runtime = new ModelRuntime({ auth, chatgptFetch, browser }), original = runtime.models.getProvider('openai');
+    const runtime = new ModelRuntime({ connectionVault: temporaryVault(), auth, chatgptFetch, browser }), original = runtime.models.getProvider('openai');
     const gpt = { ...runtime.models.getModel('openai', 'gpt-5.4'), baseUrl: `http://127.0.0.1:${responses.address().port}/v1` };
     runtime.models.setProvider({ ...original, getModels: () => [gpt] });
     service.app = createConversationServer({ directory, runtime });
@@ -1092,7 +1093,7 @@ test('search over HTTP needs the token, reads only stored conversations, and rea
 
 test('a search result names the message a window then receives at that position, and an edit there makes it stale', { timeout: 15000 }, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'beside-search-socket-'));
-  const runtime = new ModelRuntime(), listed = runtime.catalog().find(model => model.provider === 'openai');
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() }), listed = runtime.catalog().find(model => model.provider === 'openai');
   const seed = new SessionStore(directory);
   const session = seed.create({ provider: listed.provider, id: listed.id }, '검색 이동');
   seed.append(session.id, { role: 'user', content: '첫 질문', timestamp: 1 });

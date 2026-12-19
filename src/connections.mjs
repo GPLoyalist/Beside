@@ -16,10 +16,10 @@ function validateLocal(input) {
 }
 
 // An independent root-bound Keychain record, never the ChatGPT OAuth record.
-// Null vault is reserved for isolated tests/development with auth disabled.
+// Without secure storage there is no writable connection state.
 export class Connections {
   constructor(vault = null) {
-    this.vault = vault; this.state = { version: 1, keys: {}, local: [] }; this.available = true; this.queue = Promise.resolve();
+    this.vault = vault; this.state = { version: 1, keys: {}, local: [] }; this.available = Boolean(vault); this.queue = Promise.resolve();
     this.unsubscribe = vault?.subscribe(() => { this.available = false; this.state = { version: 1, keys: {}, local: [] }; });
   }
   async init() {
@@ -39,9 +39,7 @@ export class Connections {
       if (Date.now() >= deadline) throw Object.assign(new Error('Connection deadline'), { code: 'connection_deadline' });
       if (!this.available) throw Object.assign(unavailable(), { beforeWrite: true });
       const next = structuredClone(this.state), result = update(next);
-      if (this.vault) {
-        try { await this.vault.replace(next); } catch { this.available = false; this.state = { version: 1, keys: {}, local: [] }; throw unavailable(); }
-      }
+      try { await this.vault.replace(next); } catch { this.available = false; this.state = { version: 1, keys: {}, local: [] }; throw unavailable(); }
       if (!this.available) throw unavailable();
       this.state = next; return result;
     });
