@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 from uuid import uuid4
 
-from artifacts import check_tree, preserve, sha, write_json
+from artifacts import check_tree, tree_entries, preserve, sha, write_json
 from verify_cli import CLI_APP_CHECKS, CLI_CHECKS, CLI_HEADLESS_CHECKS, Cli, after_quit, bootstrap, browsing_scenarios, cli_page, headless_scenarios, launched_by_run, read_settings_scenarios, start_scenarios, wait_ai_completion, ai_write_scenarios, AI_WRITE_PROMPT, AI_WRITE_HOLD, AI_WRITE_ANSWER, AI_WRITE_PARTIAL, export_page, export_scenarios
 from verify_cli import ai_flow_scenarios, ai_flow_request, ai_flow_completion, AI_FLOW_MODELS
 from verify_cli import bookmark_scenarios, places_history_scenarios, permissions_scenarios, defaults_scenarios, connections_scenarios, batch1_settings_scenarios, accounts_scenarios
@@ -92,7 +92,8 @@ def preserve_captures(pipeline, run, captures):
 
 
 def headless_inputs(pipeline):
-    return {**pipeline.verification_inputs(), 'mode': 'headless-compiled-app',
+    return {**pipeline.verification_inputs(), 'mode': 'headless-fixture-copy',
+            'fixtureEntry': sha(pipeline.b.ROOT / 'build/verify-entry.mjs'),
             'uiProbe': sha(pipeline.b.ROOT / 'browser/check-panel-ui.js'),
             'seed': sha(pipeline.b.ROOT / 'build/seed-panel-fixture.mjs'),
             'shellProbe': sha(pipeline.b.ROOT / 'browser/check-shell-ui.js'),
@@ -373,7 +374,7 @@ class AIAttachFixture:
 
 def panel_auth_matches(panel, synthetic_auth):
     # An enabled synthetic login is not native Keychain access. Keep the old
-    # disabled-login requirement for the ordinary --verify-app profile.
+    # disabled-login requirement for the ordinary verification profile.
     return (panel.get('keychainDisabled') is False and panel.get('loginEnabled') is True
             and panel.get('authState') == 'disconnected' and panel.get('authProfiles') == 0
             if synthetic_auth else panel.get('keychainDisabled') is True)
@@ -498,6 +499,34 @@ class ExportFixture:
             if gate:gate['finished'].set()
 
 
+def prepare_fixture_copy(app, original, entry, expected_hash):
+    # Only the private headless clone gets synthetic credentials and models.
+    # Re-sign only the outer bundle and require every other file to match.
+    target = 'Contents/Resources/beside/src/app-entry.mjs'
+    executable = 'Contents/MacOS/' + plistlib.loads((app / 'Contents/Info.plist').read_bytes())['CFBundleExecutable']
+    if sha(entry) != expected_hash or (app / target).is_symlink():
+        raise RuntimeError('Invalid verifier entry')
+    shutil.copyfile(entry, app / target)
+    subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', '--timestamp=none', str(app)], check=True)
+    subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)], check=True)
+    actual = tree_entries(app)
+    changed = {name for name in actual.keys() | original.keys() if actual.get(name) != original.get(name)}
+    if (actual.keys() != original.keys() or actual[target].get('sha256') != expected_hash or
+            changed - {target, executable, 'Contents/_CodeSignature/CodeResources'}):
+        raise RuntimeError('Unexpected change in verifier bundle')
+    return actual
+
+
+def isolate_credentials(profile):
+    # The real helper must acquire a regular lock file before any Keychain
+    # access. Directories at both paths force storage_unavailable in this
+    # disposable profile, including on restart, without changing the app.
+    root = profile / 'beside/sessions/auth'
+    root.mkdir(parents=True, mode=0o700)
+    for name in ('vault.lock', 'connections.lock'):
+        (root / name).mkdir(mode=0o700)
+
+
 def verify(pipeline, headless=False):
     b = pipeline.b
     # App inputs already bind the upstream recipes and build receipt. Verify the
@@ -510,7 +539,7 @@ def verify(pipeline, headless=False):
     sys.path.insert(0, str(b.ROOT / 'browser'))
     from marionette_client import MarionetteClient
     # A repository inside Documents must not make the test request access to
-    # personal Documents. Launch identical app bytes with all test data in the
+    # personal Documents. Keep the app copy and all test data in the
     # user's normal temporary directory; never grant or alter TCC permissions.
     run = Path(tempfile.mkdtemp(prefix='beside-app-verification-'))
     app = run / 'Beside.app'
@@ -520,12 +549,16 @@ def verify(pipeline, headless=False):
         raise RuntimeError('Verification app copy differs from the signed artifact')
     profile = run / 'profile'
     profile.mkdir(parents=True, mode=0o700)
+    if headless:
+        expected_entries = prepare_fixture_copy(app, expected_entries, b.ROOT / 'build/verify-entry.mjs', inputs['fixtureEntry'])
+    else:
+        isolate_credentials(profile)
     for directory in ('home', 'tmp', 'cli-home'):
         (run / directory).mkdir(mode=0o700)
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
-    prefs = {'marionette.port': port, 'remote.log.level': 'Trace', 'beside.verifyApp': True,
+    prefs = {'marionette.port': port, 'remote.log.level': 'Trace',
              'devtools.console.stdout.chrome': True, 'network.proxy.type': 0, 'print.prefer_system_dialog': False, 'print.always_print_silent': False,
              'browser.shell.checkDefaultBrowser': False, 'browser.aboutwelcome.enabled': False,
              'browser.startup.page': 0, 'browser.startup.homepage': 'about:blank',
@@ -546,7 +579,7 @@ def verify(pipeline, headless=False):
             extra_port = probe.getsockname()[1]
         (directory / 'user.js').write_text(user_js({**prefs, 'marionette.port': extra_port}))
         if broken:
-            # The existing --verify-app model fixture, made invalid: the service's
+            # The existing verification model fixture, made invalid: the service's
             # startup fails in its own code and the parent takes its degraded path.
             sessions = directory / 'beside/sessions'
             sessions.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -663,8 +696,8 @@ def verify(pipeline, headless=False):
     browser_pid = service_pid = service_port = None
     class PageFixture(BaseHTTPRequestHandler):
         def compact_model(self, body):
-            # The verifier's API test model (seed-panel-fixture.mjs, app-entry
-            # --verify-app): a 16,000-token window, a key entered in Settings.
+            # The verifier's API test model (seed-panel-fixture.mjs and
+            # verify-entry.mjs) uses a 16,000-token window and a key entered in Settings.
             # pi's summary requests get a fixed summary after a pause, or are
             # refused for the conversation marked AUTO_FAIL_PROBE; any other
             # request is answered with whether it carried the summary instead
@@ -1517,6 +1550,7 @@ def verify(pipeline, headless=False):
             # app start through LaunchServices, only with this copy and a profile folder of this run.
             started_profile = run / 'cli-started'
             started_profile.mkdir(mode=0o700)
+            isolate_credentials(started_profile)
             (started_profile / 'user.js').write_text(user_js({key: value for key, value in prefs.items() if key != 'marionette.port'}))
 
             def track(row):
@@ -1546,11 +1580,11 @@ def verify(pipeline, headless=False):
             # A failed copy raises here, before the previous receipt is touched.
             captures = preserve_captures(pipeline, run.name, captures)
         result = {'inputs': inputs, 'checks': checks, 'profile': str(profile), 'run': run.name,
-                  'launchedApp': str(app), 'identicalArtifactCopy': True,
+                  'launchedApp': str(app), 'identicalArtifactCopy': not headless,
                   'captures': captures,
                   'cli': {'instance': instance['id'], 'profile': instance['profileId'], 'directory': instance['directory'],
                           'calls': cli.summary(), **({'sessionWrite': ai_write_evidence, 'taskFlow': ai_task_evidence, 'taskAttachments': ai_attach_evidence, 'taskControl': ai_flow_evidence, 'exports':export_evidence, 'bookmarks':bookmark_evidence,'history':history_evidence,'permissions':permissions_evidence,'defaults':defaults_evidence,'connections':connections_evidence,'batch1Settings':batch1_settings_evidence,'accounts':accounts_evidence,'batch2':batch2_evidence,'batch3':batch3_evidence,'batch4':batch4_evidence,'batch5':batch5_evidence,'batch6':batch6_evidence} if headless else {})},
-                  'scope': ('Headless compiled app + fixture UI captures + page actor + packaged CLI (windows, event stream, 3 profiles, restart, failed service, app quit past the quit warning, operations) + lifecycle; no LaunchServices/real accounts/inference/focus' if headless else
+                  'scope': ('Headless re-signed test copy with fixture entry + fixture UI captures + page actor + packaged CLI (windows, event stream, 3 profiles, restart, failed service, app quit past the quit warning, operations) + lifecycle; no LaunchServices/real accounts/inference/focus' if headless else
                             'LaunchServices + compiled panel + page actor + packaged CLI (app start of this copy, app quit) + lifecycle; no real accounts/inference or visual UX'),
                   'hostTrustCheck': 'unsandboxed-macOS'}
         checks['cliCredentialHidden'] = cli.credentials_hidden(json.dumps(result))

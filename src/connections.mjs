@@ -57,7 +57,7 @@ export class Connections {
   }
   removeLocal(id, options) { return this.change(next => { next.local = next.local.filter(item => item.id !== id); }, options); }
   snapshot() {
-    return { available: this.available, persistent: Boolean(this.vault),
+    return { available: this.available, persistent: Boolean(this.vault) && this.vault.persistent !== false,
       local: this.state.local.map(({ key, ...item }) => ({ ...item, keyEntered: Boolean(key) })) };
   }
   async close() { await this.queue; this.unsubscribe?.(); await this.vault?.close(); this.state = { version: 1, keys: {}, local: [] }; }

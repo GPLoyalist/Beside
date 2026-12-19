@@ -28,7 +28,7 @@ from artifacts import sha, tree_entries, write_json
 from product_overlay import patch_source, prepare, replace_once, validate_links, BROWSER_FILES, CHILD_END, CHILD_PICK, PARENT_HOOK, PARENT_IMPORT
 from product_pipeline import ProductPipeline, minimum_macos, require_arm64, validate_bundle
 from verify_app import (descendants, still_running, check_headless, headless_inputs, auto_compaction_requests, capture_directory,
-                        preserve_captures, CAPTURES, HEADLESS_CHECKS)
+                        preserve_captures, CAPTURES, HEADLESS_CHECKS, isolate_credentials, prepare_fixture_copy)
 from verify_cli import CLI_APP_CHECKS, CLI_CHECKS, CLI_HEADLESS_CHECKS
 
 
@@ -75,6 +75,33 @@ class ProductPipelineTests(unittest.TestCase):
         path.write_bytes(struct.pack('<8I', 0xfeedfacf, 0x100000c, 0, 2, 1, 24, 0, 0)
                          + struct.pack('<6I', 0x32, 24, 1, packed, packed, 0))
         return path
+
+    def test_verifier_entry_is_exclusive_to_the_verified_copy(self):
+        app = self.bundle(self.root / 'Copy.app')
+        entry = self.write(self.root / 'build/verify-entry.mjs', 'fixture')
+        target = self.write(app / 'Contents/Resources/beside/src/app-entry.mjs', 'native')
+        other = self.write(target.with_name('app-service.mjs'), 'unchanged')
+        original = tree_entries(app)
+        with patch('verify_app.subprocess.run') as sign:
+            with self.assertRaisesRegex(RuntimeError, 'Invalid verifier entry'):
+                prepare_fixture_copy(app, original, entry, 'invalid')
+            self.assertFalse(sign.called)
+            self.assertEqual(target.read_text(), 'native')
+            copied = prepare_fixture_copy(app, original, entry, sha(entry))
+            self.assertEqual(target.read_text(), 'fixture')
+            self.assertEqual(copied, tree_entries(app))
+            self.assertEqual([call.args[0][1] for call in sign.call_args_list], ['--force', '--verify'])
+            other.write_text('changed')
+            with self.assertRaisesRegex(RuntimeError, 'Unexpected change'):
+                prepare_fixture_copy(app, original, entry, sha(entry))
+
+    def test_verifier_blocks_both_native_vaults_in_a_new_profile(self):
+        profile = self.root / 'isolated'
+        isolate_credentials(profile)
+        for name in ('vault.lock', 'connections.lock'):
+            self.assertTrue((profile / 'beside/sessions/auth' / name).is_dir())
+        with self.assertRaises(FileExistsError):
+            isolate_credentials(profile)
 
     def overlay_input_fixture(self):
         """Real input hashes and receipt checks over small, first-party files."""
@@ -259,7 +286,7 @@ class ProductPipelineTests(unittest.TestCase):
                      'scripts/prepare_runtime.py', 'scripts/runtime_config.py', 'scripts/portable_inputs.py',
                      'build/verify_app.py', 'build/verify_cli.py', 'browser/marionette_client.py',
                      'browser/check-app-panel.js', 'browser/check-panel-ui.js',
-                     'build/seed-panel-fixture.mjs', 'browser/check-shell-ui.js', 'browser/check-workspace-ui.js'):
+                     'build/seed-panel-fixture.mjs', 'build/verify-entry.mjs', 'browser/check-shell-ui.js', 'browser/check-workspace-ui.js'):
             self.write(self.root / name, '# fixture ' + name)
         for name in ('dependency-preparation.json', 'runtime-preparation.json', 'runtime/node/bin/node',
                      'runtime/beside-credential-vault.build.json', 'runtime/beside-credential-vault'):

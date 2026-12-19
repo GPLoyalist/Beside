@@ -514,7 +514,7 @@ test('the CLI writes subscribed, events and end in wire order however the socket
 // it answers control-* requests and writes control-event lines.
 function parent(t, args, directory) {
   const data = join(mkdtempSync(join(realpathSync('/tmp'), 'beside-test-')), 'sessions');
-  const child = spawn(process.execPath, [join(root, 'src/app-entry.mjs'), ...args], {
+  const child = spawn(process.execPath, [join(root, args.length ? 'src/app-entry.mjs' : 'build/verify-entry.mjs'), ...args], {
     cwd: root, env: { HOME: data, TMPDIR: data, PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', BESIDE_DATA_DIR: data, BESIDE_CONTROL_DIR: directory,
       BESIDE_PROFILE_ID: PROFILE_B, BESIDE_APP_VERSION: '149.0a1', WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1' },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -542,7 +542,7 @@ function parent(t, args, directory) {
   return { child, exited, lines, event };
 }
 
-for (const [label, args, state] of [['ready', ['--verify-app'], 'ready'], ['failed conversation service', ['--unknown-startup-argument'], 'degraded']]) {
+for (const [label, args, state] of [['ready', [], 'ready'], ['failed conversation service', ['--unknown-startup-argument'], 'degraded']]) {
   test(`app-entry (${label}): the watch request follows the first line; window events stream; closing the pipe ends subscribers with app_stopping`, { timeout: 30000 }, async t => {
     const directory = controlDir();
     const app = parent(t, args, directory);

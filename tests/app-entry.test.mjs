@@ -14,13 +14,19 @@ import { seedAiReadStore, QUESTION } from './control-ai-read-fixture.mjs';
 import { prefsFixture } from './control-settings-fixture.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-async function launch(t, { prepare = null } = {}) {
+async function launch(t, { prepare = null, fixture = false } = {}) {
   const fixtures = join(root, '.local/worker-cli-ai-settings-app-entry');
   await mkdir(fixtures, { recursive: true });
   const directory = await mkdtemp(join(fixtures, 'run-'));
+  if (!fixture) {
+    const auth = join(directory, 'sessions/auth');
+    for (const lock of ['vault.lock', 'connections.lock']) await mkdir(join(auth, lock), { recursive: true });
+    // Even a profile containing a verifier file cannot override packaged authentication or models.
+    await writeFile(join(directory, 'sessions/verify-model.json'), JSON.stringify({ baseUrl: 'http://127.0.0.1:9/v1', contextWindow: 16000 }));
+  }
   await prepare?.(join(directory, 'sessions'));
   const controlDirectory = join(mkdtempSync(join(realpathSync('/tmp'), 'worker-cli-ai-settings-')), 'c');
-  const child = spawn(process.execPath, [join(root, 'src/app-entry.mjs'), '--verify-app'], {
+  const child = spawn(process.execPath, [join(root, fixture ? 'build/verify-entry.mjs' : 'src/app-entry.mjs')], {
     cwd: root, env: {
       HOME: directory, TMPDIR: directory, PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8',
       BESIDE_DATA_DIR: join(directory, 'sessions'), WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1',
@@ -76,6 +82,13 @@ test('packaged entry starts an authenticated loopback service and closes on brow
   assert.equal(response.status, 200);
   const models = await response.json();
   assert.ok(Array.isArray(models) && models.length > 0);
+  assert.equal(models.some(model => model.id.startsWith('beside-verify-')), false);
+  const headers = { Authorization: 'Bearer ' + connection.token, 'Content-Type': 'application/json' };
+  const state = await (await fetch(connection.origin + '/api/connections', { headers })).json();
+  assert.equal(state.available, false);
+  const save = await fetch(connection.origin + '/api/keys', { method: 'POST', headers,
+    body: JSON.stringify({ provider: 'openai', key: 'SYNTHETIC_TEST_KEY' }) });
+  assert.equal((await save.json()).code, 'storage_unavailable');
   child.stdin.end();
   assert.deepEqual(await exited, { code: 0, signal: null });
   assert.equal(await reachable(connection.origin), false);
@@ -90,7 +103,7 @@ test('browser quit during service startup does not leave a child alive', { timeo
 
 test('app-entry shares its GUI conversation read state and parent bridge with the ten control commands', { timeout: 20000 }, async t => {
   let rows;
-  const { child, exited, controlDirectory } = await launch(t, { prepare: data => { rows = seedAiReadStore(data); } });
+  const { child, exited, controlDirectory } = await launch(t, { fixture: true, prepare: data => { rows = seedAiReadStore(data); } });
   const prefs = prefsFixture();
   let buffer = '';
   child.stdout.on('data', chunk => {
@@ -156,7 +169,7 @@ test('a verification profile’s loopback test model: its seeded conversations p
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => { model.closeAllConnections(); model.close(); });
   let seeded;
-  const { child, exited } = await launch(t, { prepare: async data => {
+  const { child, exited } = await launch(t, { fixture: true, prepare: async data => {
     await mkdir(data, { recursive: true, mode: 0o700 });
     seeded = await seed(data, `http://127.0.0.1:${model.address().port}/compact/v1`);
   } });
@@ -204,7 +217,7 @@ test('a verification profile’s loopback test model: its seeded conversations p
 
 test('a verification profile’s test model must be a loopback address with a small window, or the service does not start', { timeout: 20000 }, async t => {
   for (const fixture of [{ baseUrl: 'http://example.com/compact/v1', contextWindow: 16000 }, { baseUrl: 'http://127.0.0.1:9/compact/v1', contextWindow: 1000000 }]) {
-    const { child, exited } = await launch(t, { prepare: async data => {
+    const { child, exited } = await launch(t, { fixture: true, prepare: async data => {
       await mkdir(data, { recursive: true, mode: 0o700 });
       await writeFile(join(data, 'verify-model.json'), JSON.stringify(fixture), { mode: 0o600 });
     } });

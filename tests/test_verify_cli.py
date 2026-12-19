@@ -263,8 +263,8 @@ const Services={obs:{addObserver(){},removeObserver(){},notifyObservers(){}}};
         self.assertIn('product_overlay.BROWSER_FILES',(ROOT/'build/product_pipeline.py').read_text())
 
     def test_batch1_authentication_uses_real_manager_and_no_remote_fallback(self):
-        source=(ROOT/'src/app-entry.mjs').read_text()
-        functions=source[source.index('function verificationFixture()'):source.index('startup = (async () =>')]
+        source=(ROOT/'build/verify-entry.mjs').read_text()
+        functions=source[source.index('function verificationFixture()'):source.index('await startService(')]
         script=r"""
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -310,9 +310,11 @@ try{
 """.replace('__FUNCTIONS__',functions)
         result=subprocess.run([str(NODE),'--input-type=module'],input=script,text=True,capture_output=True,cwd=ROOT)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        self.assertIn('authentication = verification ? await verificationAuthentication()',source)
-        self.assertIn(': await createNativeAuthentication({ directory,',source)
-        self.assertIn('...(verification && authentication.chatgptFetch ?',source)
+        self.assertIn('await verificationAuthentication()',source)
+        production=(ROOT/'src/app-entry.mjs').read_text()
+        self.assertIn('await createNativeAuthentication({ directory,',production)
+        self.assertNotIn('verification',production)
+        self.assertNotIn('createNativeAuthentication',source)
 
     def test_batch1_bootstrap_distinguishes_synthetic_login_from_native_disabled(self):
         import verify_app
@@ -858,7 +860,7 @@ try{
         self.assertEqual(len(set(verify_cli.CLI_AI_FLOW_CHECKS)),7)
         self.assertEqual(((((len(verify_app.HEADLESS_CHECKS)-len(verify_cli.CLI_BATCH6_CHECKS))-len(verify_cli.CLI_BATCH5_CHECKS))-len(verify_cli.CLI_BATCH4_CHECKS)-len(verify_cli.CLI_BATCH3_CHECKS))-len(verify_cli.CLI_BATCH2_PREPARED_CHECKS)),236)
         self.assertEqual(len(((((set(verify_app.HEADLESS_CHECKS)-set(verify_cli.CLI_BATCH6_CHECKS))-set(verify_cli.CLI_BATCH5_CHECKS))-set(verify_cli.CLI_BATCH4_CHECKS)-set(verify_cli.CLI_BATCH3_CHECKS)-set(verify_cli.CLI_BATCH2_PREPARED_CHECKS))-set(verify_cli.CLI_BATCH1_PREPARED_CHECKS)-set(verify_cli.CLI_PROVIDER_KEYS_CHECKS))-set(verify_cli.CLI_AI_FLOW_CHECKS)-set(verify_cli.CLI_EXPORT_CHECKS) - set(verify_cli.CLI_BOOKMARK_CHECKS) - set(verify_cli.CLI_HISTORY_CHECKS) - set(verify_cli.CLI_PERMISSIONS_CHECKS) - set(verify_cli.CLI_DEFAULTS_CHECKS) - set(verify_cli.CLI_CONNECTIONS_CHECKS)-set(verify_cli.CLI_CONNECTIONS_WRITE_CHECKS)),186)
-        source=(ROOT/'src/app-entry.mjs').read_text();start=source.index('function verificationModel(');end=source.index('startup =',start)
+        source=(ROOT/'build/verify-entry.mjs').read_text();start=source.index('function verificationModel(');end=source.index('await startService(',start)
         self.assertIn("...['beside-verify-m3-a', 'beside-verify-m3-b']",source[start:end])
         self.assertNotIn('beside-verify-m3-a',source[:start]+source[end:])
         result=subprocess.run([str(NODE),'-e','for(const s of process.argv.slice(1)) new Function(s)',verify_cli.AI_FLOW_GUI,verify_cli.AI_FLOW_NATIVE],capture_output=True,text=True,timeout=10)
@@ -946,8 +948,8 @@ rows.pop();if(check($,1))process.exit(4);
         code="for (const source of process.argv.slice(1)) new Function(source);"
         row=subprocess.run([str(NODE),'-e',code,verify_cli.AI_ATTACH_GUI,verify_cli.AI_ATTACH_NATIVE],capture_output=True,text=True,timeout=10)
         self.assertEqual(row.returncode,0,row.stderr)
-        source=(ROOT/'src/app-entry.mjs').read_text()
-        self.assertIn('if (verification) verificationModel(runtime);',source)
+        source=(ROOT/'build/verify-entry.mjs').read_text()
+        self.assertIn('verificationModel(runtime);',source)
         self.assertIn("input: ['text'], baseUrl: fixture.baseUrl, contextWindow: fixture.contextWindow",source)
         self.assertIn("input: ['text', 'image'], baseUrl: fixture.baseUrl",source)
         self.assertIn("url.hostname !== '127.0.0.1'",source)

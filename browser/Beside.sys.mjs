@@ -68,12 +68,9 @@ export const Beside = {
     }
     if (this.stopping) throw new Error('Beside is shutting down');
     const node = PathUtils.join(resources, 'runtime', 'node', 'bin', 'node');
-    // Only the dedicated verification profile enables this. Normal app launches
-    // initialize the signed Keychain helper; verification never opens accounts.
-    const verification = Services.prefs.getBoolPref('beside.verifyApp', false);
     const proc = await Subprocess.call({
       command: node,
-      arguments: [PathUtils.join(resources, 'src', 'app-entry.mjs'), ...(verification ? ['--verify-app'] : [])],
+      arguments: [PathUtils.join(resources, 'src', 'app-entry.mjs')],
       workdir: resources,
       environmentAppend: false,
       environment: {

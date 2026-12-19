@@ -28,7 +28,10 @@ test('three commands publish matching help/schema/capability and packaged first-
   const lock = JSON.parse(readFileSync(new URL('../build/distribution-lock.json', import.meta.url)));
   for (const file of ['control/ai-write.mjs', 'control/ai-write-contract.mjs']) assert.ok(lock.serviceFiles.includes(file));
   const entry = readFileSync(new URL('../src/app-entry.mjs', import.meta.url), 'utf8');
-  assert.match(entry, /aiWrite: createAiWriteAdapter/);
+  assert.match(entry, /await startService/);
+  assert.ok(lock.serviceFiles.includes('app-service.mjs'));
+  const service = readFileSync(new URL('../src/app-service.mjs', import.meta.url), 'utf8');
+  assert.match(service, /aiWrite: createAiWriteAdapter/);
   for (const action of ['new', 'prompt', 'stop']) {
     const help = ok(await cli(['help', 'session', action]), 'help').text;
     if (action === 'new') assert.match(help.split('\n')[0], /--provider <id> --model <id>/);

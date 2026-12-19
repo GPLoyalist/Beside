@@ -9,8 +9,8 @@ const runtime = new ModelRuntime();
 const selected = runtime.catalog().find(item => item.provider === 'openai');
 const model = { provider: selected.provider, id: selected.id };
 const store = new SessionStore(directory);
-// Automatic compaction on the verifier's loopback test model (src/app-entry.mjs
-// reads verify-model.json only with --verify-app). Its 16,000-token window keeps
+// Automatic compaction on the verifier's loopback test model (build/verify-entry.mjs
+// reads verify-model.json only in the headless test copy). Its 16,000-token window keeps
 // requests under 12,000 estimated tokens; six turns of about 2,000 each, with the
 // app's instructions and tools, pass that with the next question. The first turn
 // is named so the requests show what was summarized; one conversation's summary
