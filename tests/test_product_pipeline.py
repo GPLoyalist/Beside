@@ -23,7 +23,6 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'build'))
 import beside
-import native_key_prototype
 import product_overlay
 from artifacts import sha, tree_entries, write_json
 from product_overlay import patch_source, prepare, replace_once, validate_links, BROWSER_FILES, CHILD_END, CHILD_PICK, PARENT_HOOK, PARENT_IMPORT
@@ -88,7 +87,6 @@ class ProductPipelineTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
         self.write(self.root / 'build/product_overlay.py', '# fixture\n')
-        self.write(self.root / 'build/native_key_prototype.py', '# native fixture\n')
         self.write(self.root / 'src/panel/theme.css', ':root {}\n')
         self.write(self.root / self.pin['icon'], 'icon')
         write_json(self.pipeline.work / 'overlay.json', {
@@ -323,13 +321,14 @@ class ProductPipelineTests(unittest.TestCase):
         source = self.root / 'original'
         # Native patches must match the actual pinned source. The small browser
         # fixture below is still first-party; no compiler or app runs here.
-        for relative in (*native_key_prototype.TARGETS, product_overlay.MAC_RESTART_SOURCE):
+        for relative in (product_overlay.MAC_RESTART_SOURCE,):
             origin = beside.SOURCE / relative
             if not origin.is_file():
                 self.skipTest('Pinned Firefox source required for native overlay contexts')
             target = source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(origin, target)
+        self.write(source / 'dom/base/nsFocusManager.cpp', '// pristine focus manager')
         self.write(source / 'browser/components/moz.build', 'EXTRA_JS_MODULES += [\n    "AccountsGlue.sys.mjs",\n'
                    '    "BrowserContentHandler.sys.mjs",\n    "BrowserGlue.sys.mjs",\n]\n')
         self.write(source / 'browser/components/BrowserGlue.sys.mjs',
@@ -406,7 +405,6 @@ class ProductPipelineTests(unittest.TestCase):
         for name in BROWSER_FILES:
             self.write(self.root / 'browser' / name, '// own module\n')
         self.write(self.root / 'build/product_overlay.py', '# fixture\n')
-        self.write(self.root / 'build/native_key_prototype.py', '# native fixture\n')
         self.write(self.root / 'src/panel/theme.css', ':root {}\n')
         icon = self.root / self.pin['icon']
         icon.parent.mkdir(parents=True, exist_ok=True)
@@ -419,7 +417,7 @@ class ProductPipelineTests(unittest.TestCase):
     def test_overlay_tracks_every_packaged_browser_file_and_existing_inputs(self):
         self.overlay_input_fixture()
         before = self.pipeline.overlay_inputs()
-        expected = {'build/product-lock.json', 'build/product_overlay.py', 'build/native_key_prototype.py', 'src/panel/theme.css',
+        expected = {'build/product-lock.json', 'build/product_overlay.py', 'src/panel/theme.css',
                     *('browser/' + name for name in BROWSER_FILES)}
         self.assertEqual(set(before['files']), expected)
         self.assertEqual(before['files'], {name: sha(self.root / name) for name in expected})
@@ -473,8 +471,25 @@ class ProductPipelineTests(unittest.TestCase):
     def test_find_bytes_alone_invalidate_overlay_build_app_and_verification(self):
         self.assert_input_change_invalidates_downstream('browser/BesideFind.sys.mjs', b'own', b'new')
 
-    def test_native_patch_bytes_alone_invalidate_overlay_build_app_and_verification(self):
-        self.assert_input_change_invalidates_downstream('build/native_key_prototype.py', b'native', b'edited')
+    def test_removing_patch_invalidates_older_restored_source_for_incremental_build(self):
+        source = self.root / 'clone'
+        restored = self.write(source / 'a.h', 'old patch')
+        same = self.write(source / 'b.cpp', 'unchanged')
+        before = tree_entries(source)
+        restored.write_text('upstream!')
+        for path in (restored, same):
+            os.utime(path, (100, 100))
+        entries = tree_entries(source)
+        product_overlay.invalidate_changed_inputs(source, before, entries)
+        self.assertGreater(restored.stat().st_mtime, 100)
+        self.assertEqual(same.stat().st_mtime, 100)
+        self.assertEqual(tree_entries(source), entries)
+
+    def test_experimental_input_patch_is_not_a_build_input(self):
+        self.overlay_input_fixture()
+        self.assertNotIn('build/native_key_prototype.py', self.pipeline.overlay_inputs()['files'])
+        self.assertFalse(any(path.startswith(('dom/', 'widget/', 'editor/', 'layout/'))
+                             for path in product_overlay.MODIFIED_ROOTS))
 
     def assert_input_change_invalidates_downstream(self, relative, old, new):
         self.overlay_input_fixture()
@@ -534,7 +549,8 @@ class ProductPipelineTests(unittest.TestCase):
         (self.root / 'build/product-lock.json').write_text(json.dumps(self.pin))
         old = {'sourceReceipt': 'verified source', 'sourceRevision': 'revision', 'browser': 'old'}
         new = {**old, 'browser': 'new'}
-        write_json(self.pipeline.work / 'overlay.json', {'inputs': old, 'entries': tree_entries(self.pipeline.source)})
+        write_json(self.pipeline.work / 'overlay.json', {'inputs': old, 'entries': tree_entries(self.pipeline.source),
+                                                          'modifiedRoots': product_overlay.MODIFIED_ROOTS})
         self.write(self.root / 'browser/Beside.sys.mjs', '// updated browser module')
         with patch.object(self.pipeline, 'overlay_inputs', return_value=new), \
              patch('product_overlay.create_icons', side_effect=lambda branding, *_: self.write(branding / 'firefox.icns', 'icon')), \
@@ -545,9 +561,8 @@ class ProductPipelineTests(unittest.TestCase):
         self.assertEqual(untouched.stat().st_mtime_ns, stamp)
         self.assertEqual(tree_entries(self.b.SOURCE), source_before)
         self.assertEqual((self.pipeline.source / 'browser/components/Beside.sys.mjs').read_text(), '// updated browser module')
-        for relative in native_key_prototype.TARGETS:
-            self.assertNotEqual(sha(self.pipeline.source / relative), sha(self.b.SOURCE / relative))
-            self.assertIn(relative, self.b.read_json(self.pipeline.work / 'overlay.json')['modifiedRoots'])
+        self.assertEqual(sha(self.pipeline.source / 'dom/base/nsFocusManager.cpp'),
+                         sha(self.b.SOURCE / 'dom/base/nsFocusManager.cpp'))
         backups = list(self.pipeline.work.glob('.previous-overlay-changes-*/browser/components/Beside.sys.mjs'))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), '// own module\n')

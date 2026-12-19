@@ -14,7 +14,6 @@ import subprocess
 from uuid import uuid4
 
 from artifacts import check_tree, preserve, sha, tree_entries, write_json
-import native_key_prototype
 
 
 BROWSER_FILES = ('BesideHome.html', 'BesideHome.css', 'BesideHome.mjs', 'BesideHomeChild.sys.mjs', 'BesideHomeParent.sys.mjs', 'Beside.sys.mjs', 'BesideChrome.css', 'BesideControl.sys.mjs', 'BesideNavigation.sys.mjs',
@@ -44,7 +43,7 @@ MODIFIED_ROOTS = ('browser/components/moz.build', 'browser/components/BrowserGlu
                   *('browser/components/' + name for name in BROWSER_FILES),
                   'browser/components/BesideTheme.css', 'browser/components/sidebar/sidebar-main.mjs',
                   'browser/components/sidebar/sidebar-main.css', 'browser/components/newtab/AboutNewTabRedirector.sys.mjs',
-                  *PASSWORD_MANAGER, *native_key_prototype.TARGETS, MAC_RESTART_SOURCE,
+                  *PASSWORD_MANAGER, MAC_RESTART_SOURCE,
                   'browser/moz.configure', 'browser/branding/beside')
 
 
@@ -92,7 +91,6 @@ def patch_mac_restart(source):
 
 def patch_source(source, browser, pin):
     patch_mac_restart(source)
-    native_key_prototype.apply(source)
     components = source / 'browser/components'
     for name in BROWSER_FILES:
         shutil.copy2(browser / name, components / name)
@@ -173,7 +171,6 @@ def patch_source(source, browser, pin):
         'pref("toolkit.telemetry.unified", false);',
         'pref("app.update.auto", false);',
         'pref("app.update.background.scheduling.enabled", false);',
-        'pref("beside.verifyApp", false);',
         'pref("sidebar.verticalTabs", true);',
         'pref("browser.startup.homepage.abouthome_cache.enabled", false);',
     ]) + '\n')
@@ -221,6 +218,15 @@ def same_regular_file(source, target):
             and sha(source) == sha(target))
 
 
+def invalidate_changed_inputs(root, previous, entries):
+    # A fresh clone restores upstream mtimes. Files restored after removing a
+    # patch can therefore look older than the old object files to make.
+    # Walk only the new tree's regular files, never paths from an old receipt.
+    for name, entry in entries.items():
+        if 'sha256' in entry and name in previous and entry != previous[name]:
+            os.utime(root / name, follow_symlinks=False)
+
+
 def prepare(pipeline):
     b, output = pipeline.b, pipeline.source
     inputs = pipeline.overlay_inputs()
@@ -238,7 +244,7 @@ def prepare(pipeline):
                      'browser/components/BrowserComponents.manifest',
                      'browser/components/sidebar/sidebar-main.mjs', 'browser/components/sidebar/sidebar-main.css',
                      'browser/components/newtab/AboutNewTabRedirector.sys.mjs', *PASSWORD_MANAGER,
-                     *native_key_prototype.TARGETS, MAC_RESTART_SOURCE, 'browser/moz.configure'):
+                     MAC_RESTART_SOURCE, 'browser/moz.configure'):
         target = patch_tree / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(b.SOURCE / relative, target)
@@ -250,7 +256,7 @@ def prepare(pipeline):
     reuse = (previous and output.is_dir()
              and previous.get('inputs', {}).get('sourceReceipt') == inputs['sourceReceipt']
              and previous.get('inputs', {}).get('sourceRevision') == inputs['sourceRevision']
-             and set(previous.get('modifiedRoots', MODIFIED_ROOTS)).issubset(MODIFIED_ROOTS)
+             and previous.get('modifiedRoots') and set(previous['modifiedRoots']).issubset(MODIFIED_ROOTS)
              and check_tree(output, previous.get('entries'), False))
     copied = output if reuse else staging / 'source'
     backup = pipeline.work / ('.previous-overlay-changes-' + uuid4().hex)
@@ -286,6 +292,8 @@ def prepare(pipeline):
         validate_links(copied)
         print('Beside overlay: recording copied source and patched-file hashes', flush=True)
         entries = tree_entries(copied)
+        if previous and isinstance(previous.get('entries'), dict):
+            invalidate_changed_inputs(copied, previous['entries'], entries)
     if pipeline.overlay_inputs() != inputs:
         raise RuntimeError('Beside overlay inputs changed during preparation')
     if not reuse:

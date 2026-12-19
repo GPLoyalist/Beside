@@ -173,7 +173,7 @@ class ProductPipeline:
     def overlay_inputs(self):
         b = self.b
         # Hash the same browser payload that patch_source copies and packages.
-        names = ('build/product-lock.json', 'build/product_overlay.py', 'build/native_key_prototype.py',
+        names = ('build/product-lock.json', 'build/product_overlay.py',
                  *('browser/' + name for name in product_overlay.BROWSER_FILES), 'src/panel/theme.css')
         return {'files': {name: sha(b.ROOT / name) for name in names},
                 'sourceReceipt': sha(b.SOURCE.with_name(b.SOURCE.name + '.verify.json')),
