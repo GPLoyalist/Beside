@@ -572,7 +572,12 @@ export function createConversationServer({ directory, token = randomBytes(32).to
       if (req.method === 'GET' && path === '/api/connections') return json(res, 200, runtime.connections.snapshot());
       if (req.method === 'POST' && path === '/api/connections') {
         const input = await body(req);
-        if (input.remove) await removeConnection(input.remove);
+        if (input.configure !== undefined) {
+          if (!input.options || Object.keys(input).some(key => !['configure', 'options'].includes(key))) {
+            return json(res, 400, { code: 'connection_invalid' });
+          }
+          await runtime.connections.configureLocal(input.configure, input.options);
+        } else if (input.remove) await removeConnection(input.remove);
         else await addConnection(input);
         return json(res, 200, runtime.connections.snapshot());
       }

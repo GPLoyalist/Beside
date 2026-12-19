@@ -18,6 +18,16 @@ Use the panel's settings to enter a supported provider API key, connect a ChatGP
 
 On current source builds, a new profile starts with no model selected. Choose a model after you connect. Providers that require a separate sign-in flow, including Amazon Bedrock, Google Vertex and OpenAI Codex, cannot be configured with an ordinary API key. The ChatGPT account sign-in remains separate.
 
+### Local and compatible servers in current source builds
+
+Open **설정 → 로컬 · 호환 API** and enter the server URL and model name. Leave the key blank for a server that accepts requests without authentication. Expand **모델 세부 설정 (선택)** to set a context window and maximum output in tokens. If you leave them blank, Beside skips automatic compaction for an unknown window and omits the output cap on ordinary requests. The server can still enforce its own limits.
+
+Enable image input and select only reasoning levels supported by that model. Browser tools are enabled by default. Turn them off to exclude tools and prevent attaching tabs to new requests. Optional input and output rates are in USD per million tokens. Enter both or leave both blank for unknown pricing.
+
+For an existing connection, choose **세부 설정** and save. The next request uses the new settings, including in an existing conversation. This keeps its endpoint, model name and key. These settings are available when building the current source and are absent from the v0.1.0 DMG.
+
+### Provider catalogs
+
 The API key picker combines pi's bundled models with [Beside's dated provider catalog](../src/providers/catalog.json). Select the exact region and plan for your key. For example, Z.ai API and Z.ai Coding Plan have separate entries. With a gateway, the selected gateway receives the request and can impose different limits from the original model provider.
 
 Catalog entries describe published capabilities. Access, tool calling and model availability can vary by account. A model can reason automatically even when the panel offers no effort selector. When OpenGateway omits the output limit, ordinary prompts use its server default. Prices are estimates in USD per million text tokens. OpenGateway uses list rates before promotions. Unpublished rates can count as zero in estimates. Check the provider's billing page for actual charges.

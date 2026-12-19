@@ -14,6 +14,8 @@ Beside is a Firefox-based AI browser for Apple Silicon Macs. This developer prev
 
 Supported actions have different completion contracts: an accepted model run, a requested print dialog, and a completed file write are not interchangeable. See [CLI semantics](docs/CLI.md) and [known limitations](docs/KNOWN_ISSUES.md).
 
+Current source builds support [per-connection limits, capabilities and prices](docs/USAGE.md#local-and-compatible-servers-in-current-source-builds) for OpenAI-compatible servers. These controls are unavailable in the v0.1.0 DMG.
+
 ## Download v0.1.0
 
 Get the [developer preview and SHA-256 checksum](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0). The app requires Apple Silicon and declares macOS 13.5 as its minimum. We have not tested it on macOS 13.5. The app uses an ad-hoc signature and has no Apple notarization, so macOS may block it from opening.

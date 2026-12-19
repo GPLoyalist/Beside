@@ -122,7 +122,7 @@ function fixture({ initialAuth = auth([profile()]), initialModels = catalog, def
     },
   };
   const hooks = runInNewContext(source.replace(/^import .*;\n/gm, '').replace(/\nstart\(\);\s*$/, '') + '\n' +
-    '({ start, handleShellCommand, refreshAuth, reloadModels, authAction, selected, pickModel, startNewChat, openSession, packet, openLayer, closeLayer, growPrompt, render, appendMessageText, humanError,' +
+    '({ start, handleShellCommand, refreshAuth, reloadModels, editLocal, authAction, selected, pickModel, startNewChat, openSession, packet, openLayer, closeLayer, growPrompt, render, appendMessageText, humanError,' +
     'state: () => ({ sessionId, sessionModel, draftModel, manualSelection, opening, connected }), ' +
     'set: value => { if ("sessionId" in value) sessionId=value.sessionId; if ("sessionModel" in value) sessionModel=value.sessionModel; if ("connected" in value) connected=value.connected; if ("messages" in value) messages=value.messages; if ("partial" in value) partial=value.partial; } })', context);
   return { hooks, nodes, requests, sockets, shell, Node, context, setAuth: v => { authValue = v; }, setModels: v => { modelsValue = v; },
@@ -845,7 +845,7 @@ test('reasoning: only the model’s own levels are offered, a picked model start
   f.hooks.closeLayer('reasoning-picker');
   // Models without levels to choose from have no button; the model menu says why.
   for (const [provider, id, note] of [['openai', 'plain', '이 모델은 추론 강도를 고를 수 없어요.'],
-    ['beside-local', 'local-1', '로컬·호환 연결에는 추론 강도 값을 보내지 않아요.']]) {
+    ['beside-local', 'local-1', '이 연결에 지정한 추론 강도가 없어요. 모델 세부 설정에서 지정할 수 있어요.']]) {
     f.hooks.pickModel(provider, id);
     assert.equal(f.node('reasoning-toggle').hidden, true);
     assert.deepEqual([f.node('reasoning-note').hidden, f.node('reasoning-note').textContent], [false, note]);
@@ -1630,4 +1630,50 @@ test('hub search waits for composition, drops an older query’s answer, pages o
   assert.equal(searches().at(-1).signal.aborted, true);
   assert.deepEqual([cards().map(card => card.dataset.sessionId), f.node('hub-empty').hidden], [['old-session'], true]);
   assert.equal(pending.length, 8);
+});
+
+test('a keyless local server is selectable without pretending to have an API key', async () => {
+  const f = fixture({ initialAuth: auth(), initialModels: [
+    { provider: 'openai', id: 'first', keyEntered: false },
+    { provider: 'beside-local', id: 'local', name: 'Local', keyEntered: false, thinkingLevels: ['off'] },
+  ] });
+  await f.boot();
+  assert.equal(f.hooks.selected().id, 'local');
+  assert.equal(f.node('connection-notice').hidden, true);
+  assert.match(option(f, 'beside-local', 'local').textContent, /키 없이 연결/);
+  f.node('prompt').value = 'hello'; f.node('prompt').oninput();
+  assert.equal(f.node('send').disabled, false);
+});
+
+test('local model settings validate caps before submission and keep explicit zero pricing', async () => {
+  const f = fixture(); await f.boot();
+  f.node('local-url').value = 'https://example.invalid/v1'; f.node('local-model').value = 'm';
+  f.node('local-context').value = '8000'; f.node('local-output').value = '8001';
+  const submit = () => f.node('local-form').onsubmit({ preventDefault() {} });
+  await submit();
+  assert.match(f.node('local-note').textContent, /컨텍스트/);
+  assert.equal(f.requests.some(r => r.path === 'connections' && r.data), false);
+  f.node('local-context').value = '100000';
+  f.node('local-images').checked = true; f.node('local-tools').checked = false;
+  f.node('local-high').checked = true;
+  f.node('local-input-price').value = '0'; f.node('local-output-price').value = '0.2';
+  await submit();
+  assert.deepEqual(f.requests.find(r => r.path === 'connections' && r.data).data.options,
+    { contextWindow: 100000, maxTokens: 8001, images: true, tools: false, effort: ['high'], cost: { input: 0, output: 0.2 } });
+});
+
+test('editing an existing local model submits capabilities only and leaves endpoint, name and key intact', async () => {
+  const f = fixture(); await f.boot();
+  f.hooks.editLocal({ id: 'local-1', baseUrl: 'http://127.0.0.1:9/v1', modelId: 'm', keyEntered: true,
+    options: { contextWindow: 64000, maxTokens: 5000, tools: false, images: true, effort: ['low', 'high'] } });
+  for (const name of ['local-url', 'local-model', 'local-key']) assert.equal(f.node(name).disabled, true);
+  assert.equal(f.node('local-key').value, '');
+  assert.equal(f.node('local-tools').checked, false);
+  assert.equal(f.node('local-low').checked, true);
+  f.node('local-context').value = '';
+  await f.node('local-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(f.requests.find(r => r.path === 'connections' && r.data).data, {
+    configure: 'local-1', options: { maxTokens: 5000, tools: false, images: true, effort: ['low', 'high'] },
+  });
+  assert.equal(f.node('local-key').disabled, false);
 });

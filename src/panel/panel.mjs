@@ -168,7 +168,7 @@ function currentLevel() {
 }
 function needsKey() {
   const selection = selected();
-  return Boolean(selection.provider && selection.provider !== 'beside-chatgpt' && selectedCatalogModel()?.keyEntered === false);
+  return Boolean(selection.provider && !['beside-chatgpt', 'beside-local'].includes(selection.provider) && selectedCatalogModel()?.keyEntered === false);
 }
 function needsLogin() {
   const selection = selected();
@@ -395,7 +395,7 @@ function labelModel() {
 }
 // As in Aside, the level button is there only when the model has levels to
 // choose from; otherwise the model menu says why.
-const reasoningNotes = { 'beside-local': '로컬·호환 연결에는 추론 강도 값을 보내지 않아요.',
+const reasoningNotes = { 'beside-local': '이 연결에 지정한 추론 강도가 없어요. 모델 세부 설정에서 지정할 수 있어요.',
   'beside-chatgpt': 'ChatGPT 계정 모델 목록에 이 모델의 추론 강도가 없어서 강도 설정 없이 보내요.' };
 function labelReasoning() {
   const selection = selected(), levels = modelLevels(), choices = menuLevels(levels), level = currentLevel();
@@ -486,7 +486,7 @@ function modelProviders() {
   const providers = [...new Set(models.map(m => m.provider))];
   if (!providers.includes('beside-chatgpt')) providers.unshift('beside-chatgpt');
   if (selection.provider && !providers.includes(selection.provider)) providers.push(selection.provider);
-  const keyed = provider => models.some(m => m.provider === provider && m.keyEntered === true);
+  const keyed = provider => provider === 'beside-local' || models.some(m => m.provider === provider && m.keyEntered === true);
   return providers.sort((a, b) => a === b ? 0 : a === 'beside-chatgpt' ? -1 : b === 'beside-chatgpt' ? 1 :
     (Number(keyed(b)) - Number(keyed(a))) || providerName(a).localeCompare(providerName(b)));
 }
@@ -526,12 +526,16 @@ function renderModelList() {
     const heading = document.createElement('div'); heading.className = 'model-group-label';
     const profile = connectedProfile();
     heading.textContent = subscription ? 'ChatGPT 구독' + (profile?.displayName ? ' · ' + profile.displayName : '') :
-      providerName(provider) + (items.some(m => m.keyEntered === true) ? ' · API 키' : ' · API 키 필요');
+      provider === 'beside-local' ? providerName(provider) : providerName(provider) + (items.some(m => m.keyEntered === true) ? ' · API 키' : ' · API 키 필요');
     group.setAttribute('aria-label', heading.textContent); group.append(heading);
     if (missing) group.append(modelOption(provider, selection.id, selection.id, { detail: '이 대화의 모델 · 지금 목록에 없음', disabled: true }));
     if (subscription && !profile) group.append(modelAction('로그인하고 구독 모델 쓰기', () => openSettings()));
     else if (subscription && !items.length) group.append(modelAction('구독 모델 목록 새로고침', () => authAction('models')));
-    for (const model of matches) group.append(modelOption(provider, model.id, model.name || model.id));
+    for (const model of matches) {
+      const detail = [provider === 'beside-local' ? (model.keyEntered ? '키 입력됨' : '키 없이 연결') : '',
+        model.tools === false ? '브라우저 도구 꺼짐' : ''].filter(Boolean).join(' · ');
+      group.append(modelOption(provider, model.id, model.name || model.id, { detail }));
+    }
     list.append(group);
   }
   if (!list.children.length) {
@@ -584,7 +588,7 @@ function changeModel(provider, id) {
   if (provider === from.provider && id === from.id && next.profileId === from.profileId) return;
   if (provider === 'beside-chatgpt' && !next.profileId) { status('ChatGPT에 로그인한 뒤 구독 모델로 바꿀 수 있어요.'); return; }
   const target = models.find(m => m.provider === provider && m.id === id);
-  if (provider !== 'beside-chatgpt' && target?.keyEntered === false) { status(providerName(provider) + ' API 키를 넣은 뒤 이 모델로 바꿀 수 있어요.'); return; }
+  if (!['beside-chatgpt', 'beside-local'].includes(provider) && target?.keyEntered === false) { status(providerName(provider) + ' API 키를 넣은 뒤 이 모델로 바꿀 수 있어요.'); return; }
   modelRequest = { key: sessionId, requestId: requestKey() };
   ownModel.add(modelRequest.requestId);
   command({ type: 'model', model: next, requestId: modelRequest.requestId });
@@ -1388,9 +1392,47 @@ $('key-form').onsubmit = async event => {
     await reloadModels();
   } catch (error) { status(humanError(error)); }
 };
+let editingLocal = null;
+const localLevels = menuLevels(Object.keys(LEVEL_LABELS));
+function editLocal(item = null) {
+  editingLocal = item?.id ?? null;
+  const settings = item?.options ?? {};
+  $('local-url').value = item?.baseUrl ?? '';
+  $('local-model').value = item?.modelId ?? '';
+  $('local-key').value = '';
+  for (const id of ['local-url', 'local-model', 'local-key']) $(id).disabled = Boolean(item);
+  $('local-context').value = settings.contextWindow ?? '';
+  $('local-output').value = settings.maxTokens ?? '';
+  $('local-images').checked = Boolean(settings.images);
+  $('local-tools').checked = settings.tools !== false;
+  for (const level of localLevels) $('local-' + level).checked = settings.effort?.includes(level) ?? false;
+  $('local-input-price').value = settings.cost?.input ?? '';
+  $('local-output-price').value = settings.cost?.output ?? '';
+  $('local-options').open = Boolean(item);
+  $('local-save').textContent = item ? '설정 저장' : '모델 추가';
+  $('local-cancel').hidden = !item;
+  $('local-note').textContent = item ? '기존 주소와 키를 유지하고 다음 요청부터 설정을 적용해요.' : '';
+  if (item) $('local-context').focus();
+}
+$('local-cancel').onclick = () => editLocal();
+function readLocalOptions() {
+  const options = {};
+  if ($('local-context').value) options.contextWindow = Number($('local-context').value);
+  if ($('local-output').value) options.maxTokens = Number($('local-output').value);
+  if (options.maxTokens > options.contextWindow) throw new Error('최대 출력은 컨텍스트 크기 이하여야 해요.');
+  if ($('local-images').checked) options.images = true;
+  if (!$('local-tools').checked) options.tools = false;
+  const effort = localLevels.filter(level => $('local-' + level).checked);
+  if (effort.length) options.effort = effort;
+  const input = $('local-input-price').value, output = $('local-output-price').value;
+  if (Boolean(input) !== Boolean(output)) throw new Error('입력과 출력 단가를 함께 입력하거나 둘 다 비워 주세요.');
+  if (input) options.cost = { input: Number(input), output: Number(output) };
+  return options;
+}
 async function refreshConnections() {
   const state = await api('connections');
-  $('key-note').textContent = !state.available ? 'Keychain 저장소를 사용할 수 없어요.' : state.persistent ? '키는 macOS Keychain에 저장해요.' : '테스트 모드: 연결은 메모리에만 보관해요.';
+  $('key-note').textContent = !state.available ? 'Keychain 저장소를 사용할 수 없어요.' : state.persistent ? '키는 macOS Keychain에 저장해요.' : '';
+  if (editingLocal && !state.local.some(item => item.id === editingLocal)) editLocal();
   $('local-connections').replaceChildren();
   for (const item of state.local) {
     const row = document.createElement('div'), label = document.createElement('p'), remove = document.createElement('button');
@@ -1400,7 +1442,9 @@ async function refreshConnections() {
       try { await api('connections', { remove: item.id }); await refreshConnections(); await reloadModels(); }
       catch (error) { status(humanError(error)); }
     };
-    row.append(label, remove); $('local-connections').append(row);
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.textContent = '세부 설정'; edit.onclick = () => editLocal(item);
+    row.append(label, remove, edit); $('local-connections').append(row);
   }
 }
 $('key-remove').onclick = async () => {
@@ -1409,11 +1453,21 @@ $('key-remove').onclick = async () => {
 };
 $('local-form').onsubmit = async event => {
   event.preventDefault();
+  const configure = editingLocal;
+  let options;
+  try { options = readLocalOptions(); }
+  catch (error) { $('local-note').textContent = error.message; return; }
+  $('local-save').disabled = true;
   try {
-    await api('connections', { baseUrl: $('local-url').value, modelId: $('local-model').value, key: $('local-key').value });
-    $('local-key').value = ''; await refreshConnections(); await reloadModels();
-    $('local-note').textContent = '모델을 추가했어요. 모델 메뉴에서 선택하고 새 대화를 시작하세요.';
-  } catch (error) { $('local-note').textContent = error.code === 'storage_unavailable' ? 'Keychain 저장소를 사용할 수 없어요.' : '주소와 모델 이름을 확인해 주세요. 주소에 비밀번호나 쿼리는 넣을 수 없어요.'; }
+    await api('connections', configure ? { configure, options } :
+      { baseUrl: $('local-url').value, modelId: $('local-model').value, key: $('local-key').value,
+        ...(Object.keys(options).length ? { options } : {}) });
+    editLocal();
+    await refreshConnections(); await reloadModels();
+    $('local-note').textContent = configure ? '모델 설정을 저장했어요.' : '모델을 추가했어요. 모델 메뉴에서 선택하고 새 대화를 시작하세요.';
+  } catch (error) {
+    $('local-note').textContent = error.code === 'storage_unavailable' ? 'Keychain 저장소를 사용할 수 없어요.' : '주소, 모델 이름과 세부 설정을 확인해 주세요.';
+  } finally { $('local-save').disabled = false; }
 };
 $('stop').onclick = () => { muted = true; controls(); status(compacting ? '요약을 취소하는 중' : '중단하는 중', true); render(); command({ type: 'interrupt' }); };
 $('jump-latest').onclick = () => jumpToLatest(true);
@@ -1826,6 +1880,7 @@ $('composer').onsubmit = async event => {
   if (files.some(file => file.state === 'uploading')) { status('파일을 올리고 있어요. 끝나면 보낼 수 있어요.'); return; }
   if (files.some(file => file.state !== 'ready')) { attachmentNotice('첨부하지 못한 파일을 빼고 다시 보내 주세요.'); return; }
   if (files.some(file => file.kind === 'image') && selectedCatalogModel()?.images !== true) { attachmentNotice(FILE_ERRORS.images_unsupported); return; }
+  if (attachments.length && selectedCatalogModel()?.tools === false) { attachmentNotice(followUpErrors.tools_unsupported); return; }
   const version = generation, requestModel = { ...selected() }, tabs = attachments.map(tab => tab.id), fileIds = files.map(file => file.id);
   // A new conversation stores the level shown, when the model's levels are known.
   const requestLevel = sessionId || !modelLevels() ? undefined : currentLevel();
@@ -1875,6 +1930,7 @@ $('composer').onsubmit = async event => {
   finally { checkingTabs = false; controls(); }
 };
 const followUpErrors = { steer_unavailable: '진행 중인 응답이 없어서 방향 전환으로 보내지 못했어요. 메시지는 입력창에 그대로 있어요.',
+  tools_unsupported: '이 모델은 브라우저 도구가 꺼져 있어요. 탭 첨부를 빼거나 도구를 사용할 수 있는 모델을 선택해 주세요.',
   steer_tabs: '탭을 첨부한 메시지는 방향 전환으로 보낼 수 없어요. 탭은 응답이 시작될 때 읽어요. 탭을 빼거나 설정에서 대기열을 골라 주세요.',
   queue_full: '대기 메시지는 20개까지 둘 수 있어요. 메시지는 입력창에 그대로 있어요.', queue_failed: '메시지를 저장하지 못했어요. 입력창에 그대로 있어요.',
   queue_invalid: '메시지를 보내지 못했어요. 다시 보내 주세요.',
@@ -1891,6 +1947,7 @@ async function sendFollowUp() {
   const mode = followUp === 'steer' ? 'steer' : 'queue', text = $('prompt').value.trim();
   if (files.some(file => file.state === 'uploading')) { status('파일을 올리고 있어요. 끝나면 보낼 수 있어요.'); return; }
   if (files.some(file => file.state !== 'ready')) { attachmentNotice('첨부하지 못한 파일을 빼고 다시 보내 주세요.'); return; }
+  if (attachments.length && selectedCatalogModel()?.tools === false) { attachmentNotice(followUpErrors.tools_unsupported); return; }
   if (mode === 'steer' && attachments.length) { attachmentNotice(followUpErrors.steer_tabs); return; }
   if (mode === 'steer' && (!busy || muted)) {
     status(compacting ? '대화를 요약하는 중에는 방향 전환으로 보낼 수 없어요. 메시지는 입력창에 그대로 있어요.' : followUpErrors.steer_unavailable); return;

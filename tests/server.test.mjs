@@ -13,6 +13,14 @@ test('connection routes require auth, return no secret, and expose configured mo
   assert.ok(!JSON.stringify(state).includes('SYNTHETIC_SECRET'));
   const models = await (await fetch(origin + '/api/models', { headers })).json();
   assert.ok(models.some(model => model.provider === 'beside-local' && model.id === state.local[0].id));
+  const configure = state.local[0].id, options = { contextWindow: 120000, maxTokens: 9000, tools: false };
+  const update = input => fetch(origin + '/api/connections', { method: 'POST', headers, body: JSON.stringify(input) });
+  for (const extra of [{ remove: configure }, { baseUrl: 'http://127.0.0.1:9999/v1' }, { key: 'another' }]) {
+    assert.equal((await update({ configure, options, ...extra })).status, 400);
+  }
+  const updated = await (await update({ configure, options })).json();
+  assert.deepEqual(updated.local, [{ ...state.local[0], options }]);
+  assert.ok(!JSON.stringify(updated).includes('SYNTHETIC_SECRET'));
   const removed = await fetch(origin + '/api/connections', { method: 'POST', headers, body: JSON.stringify({ remove: state.local[0].id }) });
   assert.equal((await removed.json()).local.length, 0);
 });

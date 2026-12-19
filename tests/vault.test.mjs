@@ -146,20 +146,25 @@ test('native isolated connection record survives helper restart and is removed e
   const root = await mkdtemp(join(tmpdir(), 'beside-connections-test-'));
   const lockPath = join(root, 'connections.lock');
   const first = new Connections(new KeychainVault({ helperPath, lockPath }));
-  let account;
+  const options = { contextWindow: 131072, maxTokens: 17000, images: true, tools: false,
+    effort: ['high'], cost: { input: 0.5, output: 2 } };
+  let account, connectionId;
   try {
     try {
       await first.init(); assert.equal(first.available, true);
       assert.equal(await first.vault.load(), null);
       await first.setKey('openai', 'SYNTHETIC_TEST_KEY');
       account = await first.vault.init();
-      await first.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'test-only' });
+      connectionId = await first.addLocal({ baseUrl: 'http://127.0.0.1:11434/v1', modelId: 'test-only' });
+      await first.configureLocal(connectionId, options);
     } finally { await first.close(); }
     const vault = new KeychainVault({ helperPath, lockPath }), second = new Connections(vault);
     try {
       await second.init(); assert.equal(second.available, true);
       assert.equal(second.state.keys.openai, 'SYNTHETIC_TEST_KEY');
       assert.equal(second.snapshot().local[0].modelId, 'test-only');
+      assert.equal(second.snapshot().local[0].id, connectionId);
+      assert.deepEqual(second.snapshot().local[0].options, options);
     } finally {
       await second.close();
     }

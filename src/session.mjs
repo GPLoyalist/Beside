@@ -138,7 +138,7 @@ export class AgentSession {
           event.message.profileId === undefined) event.message.profileId = this.activeModel.profileId;
       // Provider errors may echo authorization material or raw request details.
       // Keep a useful status without persisting/broadcasting an untrusted error.
-      const message = publicMessage(event.message);
+      const message = this.outputMessage(event.message);
       if (message.role === 'assistant' && message.stopReason !== 'toolUse') {
         const result = this.runResults.get(this.runId);
         if (result) {
@@ -156,16 +156,25 @@ export class AgentSession {
       this.emit({ type: 'message_end', message });
       if (message.role === 'user' && typeof message.delivery?.id === 'string') this.markDelivered(message.delivery.id);
     } else if (event.type === 'message_start' && event.message.role === 'assistant') {
-      this.partial = structuredClone(publicMessage(event.message));
+      this.partial = structuredClone(this.outputMessage(event.message));
       this.emit({ type: 'message_start', message: this.partial });
     } else if (event.type === 'message_update') {
-      this.partial = structuredClone(publicMessage(event.message));
+      this.partial = structuredClone(this.outputMessage(event.message));
       const update = event.assistantMessageEvent;
       // No repeated full partial or provider request data in delta packets.
       if (['text_delta', 'thinking_delta'].includes(update.type)) {
         this.emit({ type: 'message_delta', kind: update.type, contentIndex: update.contentIndex, delta: update.delta });
       }
     }
+  }
+
+  outputMessage(value) {
+    const message = publicMessage(value);
+    // pi requires numeric rates internally. Never display or persist missing prices as zero.
+    if (message.role === 'assistant' && message.usage && this.agent.priceKnown?.() === false) {
+      message.usage = { ...message.usage, cost: null };
+    }
+    return message;
   }
 
   // The checks every message gets, sent now or later; true when it names files.
@@ -193,6 +202,7 @@ export class AgentSession {
   start(text, browserContext, tabs, files, fileContext = browserContext) {
     const withFiles = this.checkMessage(text, tabs, files);
     if (this.active) throw new Error('Wait for the current response to finish stopping');
+    if (tabs?.length && this.agent.acceptsTabs?.(this.nextModel()) === false) throw new SessionError('tools_unsupported');
     const staged = withFiles ? this.claimFiles(files, fileContext) : [];
     return this.run(text, browserContext, { tabRefs: tabs, staged });
   }
@@ -215,7 +225,7 @@ export class AgentSession {
       // An attached tab is read when a request starts; a steer joins one already running.
       if (tabs?.length) throw new SessionError('steer_tabs');
       this.canSteer();
-    }
+    } else if (tabs?.length && this.agent.acceptsTabs?.(this.nextModel()) === false) throw new SessionError('tools_unsupported');
     if (this.pending.length >= PENDING_LIMIT) throw new SessionError('queue_full');
     const staged = withFiles ? this.claimFiles(files, fileContext, { steer: mode === 'steer' }) : [];
     if (staged.length) this.store.saveFiles(this.id, staged);
@@ -266,6 +276,7 @@ export class AgentSession {
     if (this.closing || this.active || this.compacting || this.held || !this.pending.length) return;
     if (this.agent.canDispatch && !this.agent.canDispatch(this.nextModel())) { this.held = 'model_not_ready'; this.emitPending(); return; }
     const item = this.pending[0];
+    if (item.tabs.length && this.agent.acceptsTabs?.(this.nextModel()) === false) { this.held = 'model_not_ready'; this.emitPending(); return; }
     this.dispatching = item.id;
     this.run(item.text, this.contexts.has(item.id) ? this.contexts.get(item.id) : this.resumeContext, { tabRefs: item.tabs, stored: item.files, delivery: { id: item.id, mode: 'queue' } });
     this.emitPending();
@@ -431,7 +442,8 @@ export class AgentSession {
 
   // A change made while a request ran is taken when the next one starts.
   applyModel(model = this.nextModel()) {
-    if (this.agent.setModel && !sameModel(model, this.agent.selection?.())) this.agent.setModel(model);
+    // Local capabilities can be edited without changing the conversation's ID.
+    if (this.agent.setModel && (model.provider === 'beside-local' || !sameModel(model, this.agent.selection?.()))) this.agent.setModel(model);
   }
 
   // `stored` files were saved when a queued message was accepted; `delivery`

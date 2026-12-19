@@ -59,7 +59,27 @@
           <label>API 주소<input id="local-url" type="url" required placeholder="http://127.0.0.1:11434/v1" autocomplete="off"></label>
           <label>모델 이름<input id="local-model" required placeholder="서버의 모델 이름" autocomplete="off"></label>
           <label>API 키 (선택)<input id="local-key" type="password" autocomplete="off" spellcheck="false"></label>
-          <button class="primary-button">모델 추가</button>
+          <details id="local-options">
+            <summary>모델 세부 설정 (선택)</summary>
+            <p class="section-hint">서버가 지원하는 기능만 선택하세요. 토큰 수를 비우면 서버 기본값을 써요. 컨텍스트 크기를 입력하면 대화가 길어질 때 자동으로 요약해요.</p>
+            <label>컨텍스트 크기 (토큰)<input id="local-context" type="number" min="1" max="100000000" placeholder="미지정"></label>
+            <label>최대 출력 (토큰)<input id="local-output" type="number" min="1" max="100000000" placeholder="미지정"></label>
+            <label class="local-choice"><input type="checkbox" id="local-images">이미지 입력</label>
+            <label class="local-choice"><input type="checkbox" id="local-tools" checked>브라우저 도구 사용</label>
+            <p>지원하는 추론 강도</p>
+            <div class="local-levels">
+              <label class="local-choice"><input type="checkbox" id="local-low">낮음</label>
+              <label class="local-choice"><input type="checkbox" id="local-medium">중간</label>
+              <label class="local-choice"><input type="checkbox" id="local-high">높음</label>
+              <label class="local-choice"><input type="checkbox" id="local-xhigh">매우 높음</label>
+              <label class="local-choice"><input type="checkbox" id="local-max">최대</label>
+            </div>
+            <p class="section-hint">100만 토큰당 미국 달러 기준으로 두 단가를 모두 입력하면 비용을 추정해요. 모르면 비워 두세요.</p>
+            <label>입력 단가<input id="local-input-price" type="number" min="0" step="any" placeholder="미지정"></label>
+            <label>출력 단가<input id="local-output-price" type="number" min="0" step="any" placeholder="미지정"></label>
+          </details>
+          <button id="local-save" class="primary-button">모델 추가</button>
+          <button id="local-cancel" type="button" hidden>수정 취소</button>
         </form>
         <div id="local-connections"></div>
         <small id="local-note">모델 설치나 자동 탐색 없이 지정한 서버에 연결해요.</small>

@@ -71,6 +71,8 @@ ChatGPT subscription tasks also require the explicit `--account` supported by th
 
 For explicit source attachments, append `--tab TAB` and/or `--file "./report notes.txt"` to `exec` or `session resume`. See [USAGE](USAGE.md) for file limits and submission semantics. Model/reasoning changes, compaction, branches, message edits, queue and steering have individual identity/revision contracts; use their help/schema rather than inferring indices from rendered text. AI defaults apply at their documented next-use point, not retroactively to all open conversations.
 
+For a compatible server registered with `connections add`, use the panel’s **로컬 · 호환 API → 세부 설정** to edit its token limits, supported capabilities and prices. The connection ID stays the same. The CLI’s `keyEntered` flag indicates whether a key is stored. A server can allow access without one.
+
 ## Automation and errors
 
 - `--json` writes one JSON envelope to stdout. Branch on `error.code`, not localized message text. Diagnostics go to stderr. `events subscribe --stream` instead emits NDJSON; `--stream` is not a general option.

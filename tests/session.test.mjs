@@ -1455,3 +1455,33 @@ test('automatic compaction: at most three times in one response; past that the r
   assert.equal(await session.beforeRequest({ context: { tools: [], messages: [{ role: 'user', content: 'short' }] } }, new AbortController().signal), undefined);
   await session.close(); store.close();
 });
+
+test('models without browser tools refuse attached tabs before accepting a message', () => {
+  const { store, session, agent } = setup(() => assert.fail('unexpected dispatch'));
+  agent.acceptsTabs = () => false;
+  assert.throws(() => session.start('compare', 'window', ['ref-1']), { code: 'tools_unsupported' });
+  assert.throws(() => session.enqueue({ requestId: 'queue-request', text: 'compare', tabs: ['ref-1'] }, 'window'),
+    { code: 'tools_unsupported' });
+  assert.equal(store.messages(session.id).length, 0);
+  assert.equal(session.pendingState().pending.length, 0);
+  store.close();
+});
+
+test('an unknown price stays unknown in partial responses and saved history, explicit zero is preserved', async () => {
+  const { store, session, agent } = setup(async (_text, emit) => {
+    const message = { role: 'assistant', content: [{ type: 'text', text: 'ok' }], stopReason: 'stop',
+      timestamp: Date.now(), usage: { input: 1, output: 1, cost: { total: 0 } } };
+    emit({ type: 'message_start', message });
+    emit({ type: 'message_end', message });
+    assert.equal(message.usage.cost.total, 0);
+  });
+  const partials = [];
+  session.subscribe(({ event }) => { if (event.type === 'message_start') partials.push(event.message.usage.cost); });
+  for (const known of [false, true]) {
+    agent.priceKnown = () => known;
+    session.start('price'); await session.active;
+  }
+  assert.deepEqual(partials, [null, { total: 0 }]);
+  assert.deepEqual(store.messages(session.id).map(message => message.usage.cost), partials);
+  store.close();
+});

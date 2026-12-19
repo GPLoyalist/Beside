@@ -21,6 +21,8 @@ DMG 이름 옆에 `OK`가 표시되면 DMG를 열고 Beside를 응용 프로그�
 - [사용 및 모델 설정](docs/USAGE.md) · [CLI 예제](docs/CLI.md) · [알려진 제한](docs/KNOWN_ISSUES.md)
 - [소스 빌드와 검증 범위](docs/BUILDING.md) · [제품 구조](docs/ARCHITECTURE.md) · [기여](CONTRIBUTING.md) · [보안 제보](SECURITY.md)
 
+최신 소스로 빌드한 앱에서는 **설정 → 로컬 · 호환 API → 모델 세부 설정**에서 연결별로 컨텍스트 크기, 최대 출력, 이미지·브라우저 도구, 추론 강도와 단가를 지정할 수 있습니다. 한도를 비워 두면 서버 기본값을 따릅니다. 기존 연결은 **세부 설정**에서 수정할 수 있습니다. 이 기능은 v0.1.0 DMG에는 포함되지 않습니다.
+
 직접 빌드하려면 Python 3.12.x, Docker Desktop, Xcode 명령줄 도구가 필요합니다. 저장소 루트에서 `python3.12 build/beside.py status`로 상태를 확인하고 `python3.12 build/beside.py run product`로 빌드합니다.
 
 ## 라이선스

@@ -320,6 +320,12 @@ select:focus-visible, input:not([type="search"]):focus-visible { box-shadow: ins
 #key-remove, #local-connections button { justify-self: start; margin-top: 8px; height: 26px; padding: 0 10px; font-size: 12px; color: var(--muted-fg); border-radius: 7px; box-shadow: inset 0 0 0 .5px var(--border-strong); }
 #key-remove:hover, #local-connections button:hover { color: var(--fg); background: var(--bg); }
 #local-connections p { margin: 12px 0 0; overflow-wrap: anywhere; font-size: 12px; }
+#local-options { margin: 0 0 12px; font-size: 13px; }
+#local-options summary { cursor: pointer; padding: 6px 0; }
+#local-options .local-choice { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+#local-options input[type="checkbox"] { width: 16px; height: 16px; margin: 0; padding: 0; box-shadow: none; }
+.local-levels { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#local-cancel { justify-self: start; padding: 8px 0; font-size: 13px; }
 #settings-models { margin-left: -8px; }
 
 /* Aside settings page (Password): muted section labels, bordered groups of
