@@ -37,7 +37,7 @@ def main():
     process = None
     try:
         with (run / 'service.log').open('wb') as output:
-            process = subprocess.Popen([str(NODE), str(ROOT / 'src/server.mjs')], cwd=ROOT, env=env,
+            process = subprocess.Popen([str(NODE), str(ROOT / 'scripts/dev-server.mjs')], cwd=ROOT, env=env,
                                        stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         deadline = time.monotonic() + 20
         while not connection.exists():

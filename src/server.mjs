@@ -1,8 +1,7 @@
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, openSync, fstatSync, readSync, closeSync, constants } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { basename, resolve, join } from 'node:path';
+import { readFileSync, openSync, fstatSync, readSync, closeSync, constants } from 'node:fs';
+import { basename } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { SessionStore, FOLLOW_UPS } from './store.mjs';
 import { AgentSession, SessionError, publicPending } from './session.mjs';
@@ -691,15 +690,14 @@ export function createConversationServer({ directory, token = randomBytes(32).to
     write,
     task,
     read: conversationReader(store, sessions, runtime, accountSnapshot, () => readState, readDefaults),
-    async listen(port = 43128, host = '127.0.0.1') {
+    async listen(port = 0) {
       try {
         await runtime.init?.();
-        await new Promise((done, fail) => { server.once('error', fail); server.listen(port, host, done); });
+        await new Promise((done, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', done); });
       } catch (error) {
         readState = 'failed';
         throw error;
       }
-      // Firefox connects to the local service; production packaging is pending.
       origin = `http://127.0.0.1:${server.address().port}`;
       readState = 'ready';
       return { origin, token };
@@ -715,25 +713,4 @@ export function createConversationServer({ directory, token = randomBytes(32).to
       readState = 'closed';
     },
   };
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const directory = resolve(process.env.BESIDE_DATA_DIR || '.data');
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const authentication = process.env.BESIDE_AUTH_MODE === 'disabled'
-    ? { auth: null, openAuthorizationUrl: null }
-    : await (await import('./auth/native.mjs')).createNativeAuthentication({ directory });
-  const app = createConversationServer({ directory,
-    runtime: new ModelRuntime({ auth: authentication.auth, connectionVault: authentication.connectionVault }), openAuthorizationUrl: authentication.openAuthorizationUrl });
-  const port = Number(process.env.BESIDE_PORT || 43128);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid port');
-  const { origin, token } = await app.listen(port, process.env.BESIDE_BIND || '127.0.0.1');
-  writeFileSync(process.env.BESIDE_CONNECTION_FILE || join(directory, 'connection.json'), JSON.stringify({ origin, token }), { mode: 0o600 });
-  console.log(`Beside conversation service listening at ${origin}`);
-  let closing = false;
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, async () => {
-    if (closing) return;
-    closing = true;
-    await app.close();
-  });
 }
