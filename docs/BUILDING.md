@@ -64,6 +64,8 @@ Opening the app is an explicit GUI action and creates/uses its normal browser pr
 
 `verify-app` launches a byte-identical copy of the signed app with credential access blocked in a fresh profile. `verify-headless` replaces the service entry in a separate copy, signs that copy locally and checks that only the entry and its signing data changed. Its synthetic account and loopback model exercise the panel and CLI without using personal credentials.
 
+`verify-distribution` checks the assembled bundle, including nested archives, for known test-only identifiers and retired Firefox experiment markers. A match fails the check.
+
 The build pipeline provides distribution, headless and LaunchServices verification stages using disposable synthetic profiles. These checks are separate from a successful compile and may launch an app. Read their implementation before using them on a machine where GUI interaction is inappropriate.
 
 ```sh

@@ -144,6 +144,7 @@ def audit_bundle(app, rules, private_roots, check_xattrs=True):
     validate_links(app)
     markers = path_markers(private_roots)
     forbidden = set(rules['forbiddenNames'])
+    retired = [value.encode('utf-8') for value in rules['forbiddenProductMarkers']]
     findings = set()
     counts = {'files': 0, 'bytes': 0, 'archives': 0, 'archiveMembers': 0, 'archiveExpandedBytes': 0, 'links': 0}
 
@@ -160,7 +161,7 @@ def audit_bundle(app, rules, private_roots, check_xattrs=True):
     def scan(stream, label, maximum):
         tail = b''
         length = 0
-        overlap = max([16384, *(len(value) for value in markers)])
+        overlap = max([16384, *(len(value) for value in markers + retired)])
         while chunk := stream.read(1024 * 1024):
             length += len(chunk)
             if length > maximum:
@@ -168,6 +169,8 @@ def audit_bundle(app, rules, private_roots, check_xattrs=True):
             data = tail + chunk
             if any(value in data for value in markers):
                 findings.add((label, 'private-build-path'))
+            if any(value in data for value in retired):
+                findings.add((label, 'test-only-code'))
             for kind, expression in SECRET_PATTERNS.items():
                 if expression.search(data):
                     findings.add((label, kind))

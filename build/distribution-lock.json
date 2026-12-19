@@ -1,5 +1,9 @@
 {
   "schemaVersion": 1,
+  "forbiddenProductMarkers": [
+    "beside.control.keyPrototype.enabled", "besideKeyPrototype", "BesideKeyPrototype",
+    "beside.verifyApp", "verify-model.json", "beside-verify-small", "BESIDE_AUTH_MODE", "BESIDE_CONNECTION_FILE"
+  ],
   "serviceFiles": [
     "app-entry.mjs", "app-service.mjs", "attachments.mjs", "auth/host-id.mjs", "auth/manager.mjs", "auth/native.mjs",
     "auth/oauth.mjs", "auth/vault.mjs", "browser-bridge.mjs", "compaction.mjs", "connections.mjs",

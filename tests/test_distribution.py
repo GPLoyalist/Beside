@@ -80,6 +80,12 @@ class DistributionTests(unittest.TestCase):
         source = ROOT / 'src'
         actual = {p.relative_to(source).as_posix() for p in source.rglob('*') if p.is_file()}
         self.assertEqual(actual, set(self.rules['serviceFiles']))
+        self.assertTrue({'app-entry.mjs', 'app-service.mjs'} <= actual)
+        for name in actual:
+            data = (source / name).read_bytes()
+            for marker in (b'verify-model.json', b'--verify-app', b'beside-verify-', b'BESIDE_AUTH_MODE',
+                           b'BESIDE_CONNECTION_FILE', b'deleteForTesting', b'fixtureEndpoint'):
+                self.assertNotIn(marker, data, name)
         self.assertEqual(len(self.rules['serviceFiles']), len(set(self.rules['serviceFiles'])))
         self.assertTrue({'control/ai-read.mjs', 'control/ai-read-contract.mjs', 'control/settings.mjs', 'control/settings-contract.mjs'} <= actual)
         self.assertEqual({p.name for p in (ROOT / 'cli').iterdir() if p.is_file()}, set(self.rules['cliFiles']))
@@ -110,6 +116,13 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(target.stat().st_mode & 0o777, 0o755)
         attributes = subprocess.check_output(['/usr/bin/xattr', str(target)], text=True).splitlines()
         self.assertNotIn('com.apple.quarantine', attributes)
+
+    def test_rejects_old_compiled_prototype_and_embedded_fixtures(self):
+        for marker in (b'beside.control.keyPrototype.enabled', b'besideKeyPrototype', b'BesideKeyPrototype',
+                       b'beside.verifyApp', b'verify-model.json', b'beside-verify-small', b'BESIDE_AUTH_MODE', b'BESIDE_CONNECTION_FILE'):
+            self.write(self.app / 'Contents/MacOS/XUL', bytes(1024 * 1024 - 3) + marker)
+            with self.assertRaisesRegex(RuntimeError, 'test-only-code'):
+                self.audit()
 
     def test_private_path_is_found_in_binary_and_utf16(self):
         for encoding in ('utf-8', 'utf-16le', 'utf-16be'):
