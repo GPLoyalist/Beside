@@ -46,6 +46,27 @@ BATCH3_COMMANDS = ("passwords unlock", "passwords settings", "search-engines add
 
 
 class VerifyCliTests(unittest.TestCase):
+    def test_local_catalog_rows_beyond_twenty_pages(self):
+        last = {'provider': 'beside-local', 'id': 'last'}
+        rows = [{'provider': 'remote'}] * 2240 + [last]
+        def read(command, flag, start, limit_flag, limit):
+            self.assertEqual((command, flag, limit_flag, limit), ('models list', '--offset', '--limit', '100'))
+            end = min(len(rows), int(start) + 97)
+            return dict(total=len(rows), items=rows[int(start):end], nextOffset=end if end < len(rows) else None)
+        self.assertEqual(verify_cli.local_catalog_rows(read), [last])
+        rows.clear()
+        self.assertEqual(verify_cli.local_catalog_rows(read), [])
+
+    def test_local_catalog_rows_rejects_broken_pages(self):
+        first = dict(total=3, items=[{'provider': 'remote'}], nextOffset=1)
+        for change in [dict(nextOffset=0), dict(nextOffset=2), dict(nextOffset=None),
+                       dict(items=[], nextOffset=0), dict(total=0)]:
+            with self.subTest(change=change), self.assertRaises(verify_cli.CliCheckError):
+                verify_cli.local_catalog_rows(lambda *_: {**first, **change})
+        pages = iter([first, {**first, 'total': 2, 'nextOffset': None}])
+        with self.assertRaises(verify_cli.CliCheckError):
+            verify_cli.local_catalog_rows(lambda *_: next(pages))
+
     def test_batch6_password_cancel_lifetime_and_registration(self):
         import verify_app
         self.assertEqual(len(verify_app.HEADLESS_CHECKS),279)
@@ -1176,7 +1197,7 @@ new Function('ChromeUtils','return function(){'+script+'}')(ChromeUtils)('window
             def call(self, command, *args):
                 assert args[-2:] == ('--instance', A)
                 if command == 'models list':
-                    result = {'items': [dict(provider='beside-local', id='local-id', name='beside-fixture', available=True)], 'nextOffset': None}
+                    result = {'items': [dict(provider='beside-local', id='local-id', name='beside-fixture', available=True)], 'total': 1, 'nextOffset': None}
                 elif command == 'session new':
                     sid = first_id if not sessions else second_id
                     sessions[sid] = {'status': 'idle'}

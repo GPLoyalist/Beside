@@ -1266,6 +1266,27 @@ def ai_write_until(read, accept, label, timeout=10):
     raise CliCheckError('Session write condition timed out: ' + label + ' / ' + json.dumps(last, ensure_ascii=False))
 
 
+def local_catalog_rows(call):
+    """Read one stable catalog, retaining only the loopback model rows."""
+    rows, offset, total = [], 0, None
+    while True:
+        page = call('models list', '--offset', str(offset), '--limit', '100')
+        if total is None:
+            total = page['total']
+        if page['total'] != total:
+            raise CliCheckError('Model catalog changed during pagination')
+        end = offset + len(page['items'])
+        if end > total or (end == offset and end < total):
+            raise CliCheckError('Invalid model catalog page length')
+        expected = end if end < total else None
+        if page['nextOffset'] != expected:
+            raise CliCheckError('Model catalog pagination skipped or repeated rows')
+        rows.extend(row for row in page['items'] if row['provider'] == 'beside-local')
+        if expected is None:
+            return rows
+        offset = end
+
+
 def ai_write_scenarios(cli, main, client, profile, endpoint, fixture, evidence):
     """Finite packaged new/prompt/stop flow in the existing isolated profile.
 
@@ -1299,18 +1320,7 @@ def ai_write_scenarios(cli, main, client, profile, endpoint, fixture, evidence):
 
     try:
         connection = gui('connection')
-        models, offset = [], 0
-        for _ in range(20):
-            page = call('models list', '--offset', str(offset), '--limit', '100')
-            models.extend(page['items'])
-            if page['nextOffset'] is None:
-                break
-            if page['nextOffset'] <= offset:
-                raise CliCheckError('Session write model pagination did not advance')
-            offset = page['nextOffset']
-        else:
-            raise CliCheckError('Session write model catalog exceeded fixture bound')
-        local = [item for item in models if item['provider'] == 'beside-local' and item['name'] == 'beside-fixture' and item['available']]
+        local = [item for item in local_catalog_rows(call) if item['name'] == 'beside-fixture' and item['available']]
         if connection['count'] != 1 or len(local) != 1 or fixture.snapshot()['requests']:
             raise CliCheckError('Session write requires exactly the existing loopback fixture model and no prior write requests')
         evidence['model'] = {'provider': 'beside-local', 'id': local[0]['id'], 'name': 'beside-fixture', 'endpoint': endpoint}
@@ -8123,16 +8133,10 @@ def connections_scenarios(cli, main, client, profile, origin, requests, evidence
           and sum(r['id']==answer['id'] for r in replay_list['local'])==1
           and connections_write_matches(duplicate,main['id'],'added',prior['local'],duplicate_list['local'],entry)
           and connections_match(duplicate_list,duplicate_gui))
-        result=call('connections list');shown=gui();text=text_read();models=[];offset=0
-        for _ in range(20):
-            page=call('models list','--offset',str(offset),'--limit','100');models.extend(page['items'])
-            if all(any(row['provider']=='beside-local' and row['id']==id for row in models) for id in owned):break
-            if page['nextOffset'] is None:raise CliCheckError('Owned models absent')
-            if page['nextOffset']<=offset:raise CliCheckError('Models pagination did not advance')
-            offset=page['nextOffset']
-        else:raise CliCheckError('Models fixture bound exceeded')
+        result=call('connections list');shown=gui();text=text_read()
+        models=local_catalog_rows(call)
         own=[r for r in result['local'] if r['id'] in owned]
-        evidence['registered']=dict(result=result,shown=shown,text=text,owned=own,models=[r for r in models if r['provider']=='beside-local'])
+        evidence['registered']=dict(result=result,shown=shown,text=text,owned=own,models=models)
         require('cliConnectionsGui',connections_match(result,shown) and len(own)==4
           and [r for r in result['local'] if r['id'] not in owned]==initial['local']
           and [r['keyEntered'] for r in own]==[False,False,True,True]
