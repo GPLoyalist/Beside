@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough, Writable } from 'node:stream';
-import { mkdtemp, mkdir, rename } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, realpath, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,6 +101,23 @@ test('native exclusive ownership, observed child exit and immediate lock reuse',
   await first.close(); assert.equal(gone(pid), true);
   const again = new KeychainVault({ helperPath, lockPath }); await again.init(); assert.equal(again.accountId, account); await again.close();
   t.diagnostic(`native lock reusable; helper PID ${pid} gone; path ${lockPath}; account ${account}`);
+});
+test('native rejects noncanonical lock names before creating a file', { skip: !native }, async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'beside-vault-test-')));
+  for (const tail of ['/./vault.lock', '//vault.lock', '/vault.lock/', '/.', '/..', '/vault.lock\u0000extra']) {
+    const child = spawn(helperPath, [], { env: { PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8' }, stdio: ['pipe', 'pipe', 'ignore'] });
+    const closed = new Promise((resolve, reject) => {
+      child.once('error', reject); child.once('close', resolve);
+    });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk; });
+    child.stdin.end(JSON.stringify({ id: 1, op: 'init', parentPid: process.pid, lockPath: root + tail }) + '\n');
+    await closed;
+    const reply = JSON.parse(output);
+    assert.equal(reply.ok, false);
+    assert.equal(reply.code, 'VAULT_INVALID_REQUEST');
+  }
+  assert.deepEqual(await readdir(root), []);
 });
 test('native renamed/replaced lock directory invalidates the old helper', { skip: !native }, async t => {
   const lockPath = await ownLock(); const directory = join(lockPath, '..'); const first = new KeychainVault({ helperPath, lockPath }); const second = new KeychainVault({ helperPath, lockPath });

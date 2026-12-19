@@ -47,15 +47,24 @@ static BOOL acquire(NSDictionary *request, NSString **error) {
     NSNumber *pid = request[@"parentPid"];
     if (![path isKindOfClass:NSString.class] || !path.isAbsolutePath || path.length > 4096 ||
         ![pid isKindOfClass:NSNumber.class] || pid.intValue <= 1 || pid.intValue != getppid() ||
-        ![path isEqualToString:path.stringByStandardizingPath]) { *error = @"VAULT_INVALID_REQUEST"; return NO; }
+        [path rangeOfCharacterFromSet:[NSCharacterSet characterSetWithRange:NSMakeRange(0, 1)]].location != NSNotFound) {
+        *error = @"VAULT_INVALID_REQUEST"; return NO;
+    }
+    // NSString standardization can drop /private only after the file exists.
+    // Validate the leaf lexically and the parent with realpath on every open.
     NSString *directory = path.stringByDeletingLastPathComponent;
+    NSString *leaf = path.lastPathComponent;
+    if (!leaf.length || [leaf isEqualToString:@"."] || [leaf isEqualToString:@".."] ||
+        ![path isEqualToString:[directory stringByAppendingPathComponent:leaf]]) {
+        *error = @"VAULT_INVALID_REQUEST"; return NO;
+    }
     char resolved[PATH_MAX];
     if (!realpath(directory.fileSystemRepresentation, resolved) || ![directory isEqualToString:[NSString stringWithUTF8String:resolved]]) { *error = @"VAULT_INVALID_REQUEST"; return NO; }
     directoryFD = open(directory.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     struct stat dst, st;
     if (directoryFD < 0 || fstat(directoryFD, &dst) || dst.st_uid != getuid() || (dst.st_mode & 0077)) { *error = @"VAULT_INVALID_REQUEST"; return NO; }
     directoryPath = directory; directoryDevice = dst.st_dev; directoryInode = dst.st_ino;
-    lockName = path.lastPathComponent;
+    lockName = leaf;
     lockFD = openat(directoryFD, lockName.fileSystemRepresentation, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (lockFD < 0 || fstat(lockFD, &st) || !S_ISREG(st.st_mode) || st.st_uid != getuid() || (st.st_mode & 0077) || st.st_nlink != 1) { *error = @"VAULT_INVALID_REQUEST"; return NO; }
     if (flock(lockFD, LOCK_EX | LOCK_NB)) { *error = @"VAULT_BUSY"; return NO; }
