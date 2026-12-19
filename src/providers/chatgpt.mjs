@@ -89,8 +89,8 @@ export function catalogModels(data) {
     return { id: item.slug, name: item.display_name, provider: CHATGPT_PROVIDER,
       api: 'openai-responses', baseUrl: API, reasoning, input: images ? ['text', 'image'] : ['text'],
       ...(reasoning ? { thinkingLevelMap: Object.fromEntries(THINKING_LEVELS.map(level => [level, efforts.has(wireEffort(level)) ? wireEffort(level) : null])) } : {}),
-      // Local conversion limits, not claims about this model's advertised limits.
-      contextWindow: 32768, maxTokens: 4096, ...(listed ? { listedContextWindow: listed } : {}),
+      // The account supplies the window. This transport requests no output cap.
+      contextWindow: listed, maxTokens: null,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       compat: { supportsMaxOutputTokens: false, supportsLongCacheRetention: false } };
   });

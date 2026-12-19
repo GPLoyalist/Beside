@@ -578,3 +578,11 @@ test('a conversation’s agent changes model only between requests; checks can a
   assert.deepEqual([agent.selection(), agent.state.model.api, agent.acceptsImages()], [next, 'openai-completions', false]);
   await agent.dispose(); await runtime.close();
 });
+
+test('ChatGPT never fabricates a window or output cap for unlisted account metadata', () => {
+  const models = catalogModels({ models: [
+    { slug: 'unknown', display_name: 'Unknown', visibility: 'list' },
+    { slug: 'known', display_name: 'Known', visibility: 'list', context_window: 200000 },
+  ] });
+  assert.deepEqual(models.map(m => [m.contextWindow, m.maxTokens]), [[null, null], [200000, null]]);
+});

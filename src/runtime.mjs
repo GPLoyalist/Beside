@@ -162,7 +162,7 @@ export class ModelRuntime {
   contextLimit(selection) {
     let target;
     try { target = this.resolve(selection); } catch { return null; }
-    const window = selection.provider === LOCAL_PROVIDER ? null : selection.provider === CHATGPT_PROVIDER ? target.listedContextWindow : target.contextWindow;
+    const window = selection.provider === LOCAL_PROVIDER ? null : selection.provider === CHATGPT_PROVIDER ? target.contextWindow : target.contextWindow;
     if (!Number.isSafeInteger(window) || window <= 0) return null;
     const budget = window - Math.min(DEFAULT_COMPACTION_SETTINGS.reserveTokens, Math.floor(window / 4));
     return Math.min(budget, target.maxInputTokens ?? budget);
