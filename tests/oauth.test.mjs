@@ -43,7 +43,7 @@ async function fixture(t, options = {}) {
       }
       if (req.url === '/discovery') {
         if (f.discoveryHook) return await f.discoveryHook({ req, res, json });
-        return json({ issuer: f.origin, revocation_endpoint: `${f.origin}/revoke`, jwks_uri: `${f.origin}/jwks` });
+        return json({ issuer: f.origin, revocation_endpoint: `${f.origin}/revoke`, jwks_uri: f.origin + '/.well-known/jwks.json' });
       }
       if (req.url === '/revoke') {
         if (f.revokeHook) return await f.revokeHook({ req, res, form, json });
@@ -58,15 +58,23 @@ async function fixture(t, options = {}) {
     } catch { if (!res.headersSent) res.writeHead(500); res.end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  f.origin = `http://127.0.0.1:${server.address().port}`;
-  f.endpoints = { issuer: f.origin, authorization: `${f.origin}/authorize`, token: `${f.origin}/token`,
-    jwks: `${f.origin}/jwks`, discovery: `${f.origin}/discovery` };
+  // Keep issuer and endpoint validation intact. Only the test transport
+  // maps exact requests to the disposable loopback HTTP server.
+  f.origin = 'https://auth.openai.com';
+  const paths = new Map([['/api/accounts/oauth/token', '/token'], ['/.well-known/jwks.json', '/jwks'],
+    ['/.well-known/openid-configuration', '/discovery'], ['/revoke', '/revoke']]);
+  f.fetch = async (url, init) => {
+    const path = paths.get(new URL(url).pathname);
+    assert.ok(path && url === f.origin + new URL(url).pathname);
+    const response = await fetch('http://127.0.0.1:' + server.address().port + path, init);
+    return new Response(response.body, { status: response.status, headers: response.headers });
+  };
   f.claims = (nonce, change = {}) => ({ iss: f.origin, sub: SUBJECT, aud: CLIENT, nonce,
     iat: NOW / 1000 - 10, exp: NOW / 1000 + 3600, name: 'Fixture Person', ...change });
   f.tokens = (nonce, claims = {}, fields = {}, signing = {}) => ({ access_token: 'synthetic-access',
     refresh_token: 'synthetic-refresh', id_token: jwt(f.claims(nonce, claims), signing),
     token_type: 'Bearer', expires_in: 3600, scope: SCOPES, earliest_refresh_at: NOW / 1000 + 3000, ...fields });
-  f.client = new OAuthClient({ now: () => NOW, fixtureEndpoints: f.endpoints, requestTimeoutMs: 1000, ...options });
+  f.client = new OAuthClient({ now: () => NOW, fetchImpl: f.fetch, requestTimeoutMs: 1000, ...options });
   t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
   return f;
 }
@@ -275,7 +283,7 @@ test('ID-token expiry is rechecked after JWKS fetch and access expiry starts bef
   await assert.rejects(expired.result, errorCode('invalid_token'));
   // Fresh client avoids the already cached fixture key.
   time = NOW;
-  f.client = new OAuthClient({ now: () => time, fixtureEndpoints: f.endpoints });
+  f.client = new OAuthClient({ now: () => time, fetchImpl: f.fetch });
   const valid = await begin(t, f);
   f.tokenHook = ({ json }) => json(f.tokens(valid.auth.get('nonce')));
   await (await callback(f, valid)).text();
@@ -443,14 +451,14 @@ test('provider/network/body errors are sanitized; redirects never followed', asy
   await assert.rejects(f.client.refresh(record), errorCode('invalid_response'));
   f.tokenHook = ({ res }) => { res.writeHead(200); res.end(' '.repeat(131073)); };
   await assert.rejects(f.client.refresh(record), errorCode('invalid_response'));
-  const throwing = new OAuthClient({ fixtureEndpoints: f.endpoints, fetchImpl: () => { throw new Error('REFLECTED_SECRET'); } });
+  const throwing = new OAuthClient({ fetchImpl: () => { throw new Error('REFLECTED_SECRET'); } });
   await assert.rejects(throwing.refresh(record), errorCode('network_error'));
 });
 
 test('network deadlines and cancellation are bounded even if injected fetch ignores abort', async t => {
   const f = await fixture(t), record = await connected(t, f);
   const never = () => new Promise(() => {});
-  const client = new OAuthClient({ fixtureEndpoints: f.endpoints, fetchImpl: never, requestTimeoutMs: 20 });
+  const client = new OAuthClient({ fetchImpl: never, requestTimeoutMs: 20 });
   await assert.rejects(client.refresh(record), errorCode('timeout'));
   const controller = new AbortController();
   const pending = client.refresh(record, { signal: controller.signal }); controller.abort('REFLECTED_SECRET');
@@ -480,14 +488,10 @@ test('revoke discovers exact issuer endpoint and posts refresh token; empty 200 
   await assert.rejects(f.client.revoke({ issuer: f.origin, clientId: CLIENT, hostId: HOST }), errorCode('invalid_input'));
 });
 
-test('production endpoints are fixed and test injection cannot target non-loopback origins', async t => {
-  const client = new OAuthClient();
+test('production endpoints are fixed even when passed legacy endpoint options', async t => {
+  const client = new OAuthClient({ fixtureEndpoints: { issuer: 'http://127.0.0.1:1234', authorization: 'http://127.0.0.1:1234/authorize' } });
   const flow = await client.startLogin({ hostId: HOST }); t.after(() => flow.cancel());
   const url = new URL(flow.authorizationUrl);
   assert.equal(url.origin + url.pathname, 'https://auth.openai.com/api/accounts/authorize');
   flow.cancel(); await assert.rejects(flow.result, errorCode('cancelled'));
-  for (const issuer of ['https://attacker.example', 'http://localhost:1234', 'http://127.0.0.1:1234/path']) {
-    assert.throws(() => new OAuthClient({ fixtureEndpoints: { issuer, authorization: `${issuer}/authorize`,
-      token: `${issuer}/token`, jwks: `${issuer}/jwks`, discovery: `${issuer}/discovery` } }), errorCode('invalid_endpoint'));
-  }
 });

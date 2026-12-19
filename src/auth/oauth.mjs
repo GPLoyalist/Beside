@@ -76,13 +76,11 @@ function validateTimes(claims, now) {
       claims.exp <= seconds || claims.iat > seconds + 5 ||
       (claims.nbf !== undefined && (!Number.isSafeInteger(claims.nbf) || claims.nbf > seconds + 5 || claims.nbf >= claims.exp))) throw fail('invalid_token');
 }
-function endpoint(value, fixture) {
+function endpoint(value) {
   try {
     const url = new URL(value);
     if (url.username || url.password || url.hash || url.search || url.href !== value) throw 0;
-    if (fixture) {
-      if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port) throw 0;
-    } else if (url.protocol !== 'https:' || url.origin !== OFFICIAL.issuer) throw 0;
+    if (url.protocol !== 'https:' || url.origin !== OFFICIAL.issuer) throw 0;
     return url.href;
   } catch { throw fail('invalid_endpoint'); }
 }
@@ -121,31 +119,16 @@ function earliest(value, expiresAt) {
 
 /** In-memory public SIWC client. Persistence, refresh serialization and browser opening belong to the caller. */
 export class OAuthClient {
-  #fetch; #now; #endpoints; #fixture; #loginTimeout; #requestTimeout; #pending = null;
+  #fetch; #now; #loginTimeout; #requestTimeout; #pending = null;
   #jwks = null; #jwksAt = 0;
 
-  constructor({ fetchImpl = globalThis.fetch, now = Date.now, fixtureEndpoints = null,
+  constructor({ fetchImpl = globalThis.fetch, now = Date.now,
     loginTimeoutMs = 180000, requestTimeoutMs = 15000 } = {}) {
     if (typeof fetchImpl !== 'function' || typeof now !== 'function' ||
         !Number.isSafeInteger(loginTimeoutMs) || loginTimeoutMs < 1 || loginTimeoutMs > 600000 ||
         !Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1 || requestTimeoutMs > 60000) throw fail('invalid_input');
     this.#fetch = fetchImpl; this.#now = now;
     this.#loginTimeout = loginTimeoutMs; this.#requestTimeout = requestTimeoutMs;
-    this.#fixture = fixtureEndpoints !== null;
-    this.#endpoints = { ...OFFICIAL };
-    // Deliberately named test-only injection, restricted to one HTTP IPv4 loopback origin.
-    // No environment/config/user-supplied production endpoint overrides are read.
-    if (this.#fixture) {
-      if (!object(fixtureEndpoints)) throw fail('invalid_endpoint');
-      for (const name of ['issuer', 'authorization', 'token', 'jwks', 'discovery']) {
-        const value = fixtureEndpoints[name];
-        endpoint(name === 'issuer' ? `${value}/` : value, true);
-        this.#endpoints[name] = value;
-      }
-      const origin = new URL(this.#endpoints.issuer).origin;
-      if (this.#endpoints.issuer !== origin ||
-          ['authorization', 'token', 'jwks', 'discovery'].some(key => new URL(this.#endpoints[key]).origin !== origin)) throw fail('invalid_endpoint');
-    }
   }
 
   async #request(url, { signal, form, empty = false } = {}) {
@@ -201,7 +184,7 @@ export class OAuthClient {
     if (!force && this.#jwks && this.#now() - this.#jwksAt < 300000) return this.#jwks;
     // Keep per-operation cancellation independent across profiles; do not let a
     // cancelled caller abort another profile's JWKS validation via shared fetch.
-    const body = await this.#request(this.#endpoints.jwks, { signal });
+    const body = await this.#request(OFFICIAL.jwks, { signal });
     if (!Array.isArray(body.keys) || body.keys.length === 0 || body.keys.length > 32 || !body.keys.every(object)) throw fail('invalid_token');
     this.#jwks = body.keys; this.#jwksAt = this.#now(); return this.#jwks;
   }
@@ -210,7 +193,7 @@ export class OAuthClient {
     const { header, claims, signature, input } = tokenParts(token);
     if (header.alg !== 'RS256' || !string(header.kid, 256) ||
         ['jku', 'x5u', 'jwk', 'crit', 'b64'].some(key => Object.hasOwn(header, key))) throw fail('invalid_token');
-    if (claims.iss !== this.#endpoints.issuer || !string(claims.sub, 1024)) throw fail('invalid_token');
+    if (claims.iss !== OFFICIAL.issuer || !string(claims.sub, 1024)) throw fail('invalid_token');
     const audiences = typeof claims.aud === 'string' ? [claims.aud] : claims.aud;
     if (!Array.isArray(audiences) || audiences.length === 0 || audiences.length > 16 ||
         !audiences.every(aud => string(aud, 256)) || new Set(audiences).size !== audiences.length ||
@@ -270,14 +253,14 @@ export class OAuthClient {
     const earliestRefreshAt = earliest(body.earliest_refresh_at, expiresAt);
     if (!Number.isSafeInteger(expiresAt)) throw fail('invalid_response');
     const label = typeof claims.name === 'string' ? claims.name : 'ChatGPT';
-    return { issuer: this.#endpoints.issuer, subject: claims.sub, clientId, hostId, idToken,
+    return { issuer: OFFICIAL.issuer, subject: claims.sub, clientId, hostId, idToken,
       accessToken: body.access_token, refreshToken: body.refresh_token, expiresAt, earliestRefreshAt, scopes,
       displayName: label.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 200) || 'ChatGPT' };
   }
 
   async startLogin({ hostId, profile = null, signal, onRegistration } = {}) {
     if (!isHostId(hostId) || (onRegistration !== undefined && typeof onRegistration !== 'function')) throw fail('invalid_input');
-    const selected = profile === null ? null : validateRegistration(profile, this.#endpoints.issuer);
+    const selected = profile === null ? null : validateRegistration(profile, OFFICIAL.issuer);
     if (selected && selected.hostId !== hostId) throw fail('identity_mismatch');
     if (signal?.aborted) throw fail('cancelled');
     if (this.#pending) throw fail('login_in_progress');
@@ -325,9 +308,9 @@ export class OAuthClient {
           try { await onRegistration(clientId); } catch { throw fail('registration_failed'); }
         }
         if (controller.signal.aborted) throw fail('cancelled');
-        const body = await this.#request(this.#endpoints.token, { signal: controller.signal, form: {
+        const body = await this.#request(OFFICIAL.token, { signal: controller.signal, form: {
           grant_type: 'authorization_code', client_id: clientId, code, code_verifier: verifier,
-          redirect_uri: redirectUri, resource: this.#endpoints.resource,
+          redirect_uri: redirectUri, resource: OFFICIAL.resource,
         } });
         const record = await this.#credentials(body, { clientId, hostId, nonce, signal: controller.signal });
         if (selected?.subject !== undefined && record.subject !== selected.subject) throw fail('identity_mismatch');
@@ -364,11 +347,11 @@ export class OAuthClient {
       });
       if (settled || signal?.aborted) throw fail('cancelled');
       redirectUri = `http://127.0.0.1:${server.address().port}/auth/callback`;
-      const authorization = new URL(this.#endpoints.authorization);
+      const authorization = new URL(OFFICIAL.authorization);
       authorization.search = new URLSearchParams({ client_id: selected?.clientId ?? 'dynamic_agent_client',
         ...(selected ? (selected.idToken ? { id_token_hint: selected.idToken } : {}) : { agent_name_hint: 'Beside' }),
         ext_agent_host_id: hostId, response_type: 'code', redirect_uri: redirectUri, scope: SCOPES.join(' '),
-        resource: this.#endpoints.resource, state, nonce, code_challenge_method: 'S256',
+        resource: OFFICIAL.resource, state, nonce, code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       });
       timer = setTimeout(() => finish(fail('timeout')), this.#loginTimeout);
@@ -377,10 +360,10 @@ export class OAuthClient {
   }
 
   async refresh(record, { signal } = {}) {
-    const previous = validateRecord(record, this.#endpoints.issuer);
-    const body = await this.#request(this.#endpoints.token, { signal, form: {
+    const previous = validateRecord(record, OFFICIAL.issuer);
+    const body = await this.#request(OFFICIAL.token, { signal, form: {
       grant_type: 'refresh_token', client_id: previous.clientId, refresh_token: previous.refreshToken,
-      resource: this.#endpoints.resource,
+      resource: OFFICIAL.resource,
     } });
     const renewed = await this.#credentials(body, { ...previous, previous, signal });
     if (signal?.aborted) throw fail('cancelled');
@@ -388,12 +371,12 @@ export class OAuthClient {
   }
 
   async revoke(record, { signal } = {}) {
-    const selected = validateRecord(record, this.#endpoints.issuer);
-    const metadata = await this.#request(this.#endpoints.discovery, { signal });
-    if (metadata.issuer !== this.#endpoints.issuer) throw fail('invalid_endpoint');
-    const url = endpoint(metadata.revocation_endpoint, this.#fixture);
-    if (new URL(url).origin !== new URL(this.#endpoints.issuer).origin ||
-        (metadata.jwks_uri !== undefined && metadata.jwks_uri !== this.#endpoints.jwks)) throw fail('invalid_endpoint');
+    const selected = validateRecord(record, OFFICIAL.issuer);
+    const metadata = await this.#request(OFFICIAL.discovery, { signal });
+    if (metadata.issuer !== OFFICIAL.issuer) throw fail('invalid_endpoint');
+    const url = endpoint(metadata.revocation_endpoint);
+    if (new URL(url).origin !== new URL(OFFICIAL.issuer).origin ||
+        (metadata.jwks_uri !== undefined && metadata.jwks_uri !== OFFICIAL.jwks)) throw fail('invalid_endpoint');
     await this.#request(url, { signal, empty: true, form: { token: selected.refreshToken,
       token_type_hint: 'refresh_token', client_id: selected.clientId } });
   }
