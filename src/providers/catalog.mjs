@@ -6,13 +6,13 @@ import catalog from './catalog.json' with { type: 'json' };
 
 // pi requires numeric rates even when the provider publishes no token price.
 // Keep missing prices absent in the source catalog. Estimates use USD per million.
-function rates(cost = {}) {
+export function rates(cost = {}) {
   const { tiers, ...base } = cost;
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, ...base,
     ...(tiers ? { tiers: tiers.map(tier => rates({ ...base, ...tier })) } : {}) };
 }
 
-function thinkingLevels(effort) {
+export function thinkingLevels(effort) {
   return Object.fromEntries(THINKING_LEVELS.map(level => {
     const value = level === 'off' ? 'none' : level;
     return [level, effort.includes(value) ? value : null];
@@ -39,7 +39,8 @@ function modelFor(provider, route, item, current) {
     // An unreported output limit is bounded by the window internally. Leave
     // the actual default to the service when forming the request below.
     maxTokens: maxTokens ?? contextWindow, useServerOutputDefault: maxTokens === null,
-    cost: rates(item.cost),
+    cost: rates(item.cost), priceKnown: item.cost?.input != null && item.cost?.output != null,
+    ...(typeof item.tools === 'boolean' ? { supportsTools: item.tools } : {}),
   };
   // Preserve exact per-model transport quirks when refreshing existing gateway rows.
   if (current && !effort) return { ...current, ...model };

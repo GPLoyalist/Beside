@@ -146,8 +146,8 @@ function chooseDraftModel({ catalog, previous, connectedProfileId, preferChatGPT
       ...(previous.provider === 'beside-chatgpt' ? { profileId: connectedProfileId || previous.profileId } : {}) };
   }
   if (connectedProfileId) return chooseDraftModel({ catalog, connectedProfileId, preferChatGPT: true });
-  // Without a subscription, prefer a provider whose key is already entered.
-  const first = catalog.find(m => m.keyEntered === true) || catalog.find(m => m.provider === 'openai') || catalog[0];
+  // An unconfigured installation starts with no model selected.
+  const first = catalog.find(m => m.provider === 'beside-local' || m.keyEntered === true);
   return first ? { provider: first.provider, id: first.id } : { provider: '', id: '' };
 }
 function selected() { return sessionModel || draftModel || { provider: '', id: '' }; }
@@ -179,7 +179,7 @@ function needsLogin() {
 function selectionReady() {
   const selection = selected();
   if (!selection.id || needsLogin() || needsKey()) return false;
-  if (selection.provider === 'beside-local' && !selectedCatalogModel()) return false;
+  if (selection.provider !== 'beside-chatgpt' && !selectedCatalogModel()) return false;
   return Boolean(sessionModel || selectedCatalogModel());
 }
 // A message sent now can go: a steer joins the running response on its own
@@ -548,7 +548,7 @@ function keyProviders() {
     $('key-provider').add(new Option(providerName(provider) + (entered ? ' · 연결됨' : ''), provider));
   }
   // An API selection decides which key the form asks for; otherwise keep the user's choice.
-  $('key-provider').value = selection.provider && selection.provider !== 'beside-chatgpt' ? selection.provider :
+  $('key-provider').value = providers.includes(selection.provider) ? selection.provider :
     providers.includes(previous) ? previous : providers[0] || '';
 }
 function modelOptions() {
@@ -725,7 +725,7 @@ function welcome() {
   if (!selectionReady()) {
     const hint = document.createElement('p');
     hint.textContent = needsKey() ? providerName(selected().provider) + ' API 키를 넣으면 바로 대화할 수 있어요.' :
-      'ChatGPT로 로그인하거나 API 키를 연결하면 대화를 시작할 수 있어요.';
+      'ChatGPT로 로그인하거나 API 키 또는 로컬 모델을 연결해 주세요.';
     const action = document.createElement('button'); action.type = 'button'; action.className = 'welcome-action';
     action.textContent = '연결 설정'; action.onclick = () => openSettings(needsKey() ? selected().provider : undefined);
     box.append(hint, action);

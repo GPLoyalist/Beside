@@ -579,6 +579,24 @@ test('a conversation’s agent changes model only between requests; checks can a
   await agent.dispose(); await runtime.close();
 });
 
+test('unimplemented sign-in flows cannot be offered or accept keys even when pi has models', async () => {
+  const runtime = new ModelRuntime({ connectionVault: temporaryVault() });
+  for (const provider of ['amazon-bedrock', 'google-vertex', 'openai-codex']) {
+    const { id } = runtime.models.getModels(provider)[0];
+    assert.equal(runtime.catalog().some(m => m.provider === provider), false);
+    assert.throws(() => runtime.setKey(provider, 'SYNTHETIC'), { code: 'connection_invalid' });
+    assert.throws(() => runtime.resolve({ provider, id }));
+    assert.equal(runtime.canDispatch({ provider, id }), false);
+    const agent = runtime.createAgent({ model: { provider, id }, messages: [], sessionId: 'historic' });
+    agent.setModel({ provider: 'openai', id: runtime.models.getModels('openai')[0].id });
+    agent.dispose();
+    await runtime.setKey(provider, '');
+  }
+  assert.equal(runtime.catalog().find(m => m.provider === 'opengateway' && m.id === 'amazon/ergo-1.0-ultrafast').tools, null);
+  assert.equal(runtime.catalog().some(m => m.tools === true), true);
+  await runtime.close();
+});
+
 test('ChatGPT never fabricates a window or output cap for unlisted account metadata', () => {
   const models = catalogModels({ models: [
     { slug: 'unknown', display_name: 'Unknown', visibility: 'list' },

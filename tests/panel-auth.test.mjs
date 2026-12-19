@@ -152,9 +152,10 @@ test('draft text follows its conversation instead of leaking into the next selec
   f.hooks.openSession('old-session');
   assert.equal(f.node('prompt').value, '기존 대화 초안');
 });
-test('a new ChatGPT connection replaces the old fresh-chat API default', async () => {
+test('a new ChatGPT connection fills an unconfigured draft without assuming an API provider', async () => {
   const f = fixture({ initialAuth: auth(), initialModels: catalog.filter(m => m.provider !== 'beside-chatgpt') }); await f.boot();
-  assert.equal(f.hooks.selected().provider, 'openai');
+  assert.equal(f.hooks.selected().provider, '');
+  assert.equal(f.node('send').disabled, true);
   f.setAuth(auth([profile()])); f.setModels(catalog); await f.hooks.refreshAuth();
   assert.equal(f.hooks.selected().provider, 'beside-chatgpt'); assert.match(f.node('model-origin').textContent, /ChatGPT 구독/);
 });

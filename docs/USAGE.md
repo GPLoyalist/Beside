@@ -16,6 +16,8 @@ Check [Releases](https://github.com/GPLoyalist/Beside/releases) for updates. For
 
 Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. OpenGateway is available as a built-in OpenAI-compatible provider (`https://apis.opengateway.ai/v1`); enter its key under API 키 and choose one of its prefixed model names. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
 
+On current source builds, a new profile starts with no model selected. Choose a model after you connect. Providers that require a separate sign-in flow, including Amazon Bedrock, Google Vertex and OpenAI Codex, cannot be configured with an ordinary API key. The ChatGPT account sign-in remains separate.
+
 The API key picker combines pi's bundled models with [Beside's dated provider catalog](../src/providers/catalog.json). Select the exact region and plan for your key. For example, Z.ai API and Z.ai Coding Plan have separate entries. With a gateway, the selected gateway receives the request and can impose different limits from the original model provider.
 
 Catalog entries describe published capabilities. Access, tool calling and model availability can vary by account. A model can reason automatically even when the panel offers no effort selector. When OpenGateway omits the output limit, ordinary prompts use its server default. Prices are estimates in USD per million text tokens. OpenGateway uses list rates before promotions. Unpublished rates can count as zero in estimates. Check the provider's billing page for actual charges.

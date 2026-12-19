@@ -67,6 +67,10 @@ function refusedStream(model) {
   return output;
 }
 
+// These built-ins need a separate sign-in flow. Keep their model definitions
+// for reopening old history, but never offer them as API-key destinations.
+const needsSeparateAuth = new Set(['amazon-bedrock', 'google-vertex', 'openai-codex']);
+
 // Product session state stays in Beside. Provider wire protocols and the agent
 // loop belong to pi, as in the observed Aside AgentSession composition.
 export class ModelRuntime {
@@ -92,17 +96,17 @@ export class ModelRuntime {
   // unknown, so it is sent none.
   catalog() {
     const images = input => Array.isArray(input) && input.includes('image');
-    const regular = this.models.getModels().map(model => ({
+    const regular = this.models.getModels().filter(model => !needsSeparateAuth.has(model.provider)).map(model => ({
       provider: model.provider, id: model.id, name: model.name,
       reasoning: model.supportsReasoning ?? model.reasoning, thinkingLevels: getSupportedThinkingLevels(model),
-      images: images(model.input), keyEntered: Object.hasOwn(this.connections.state.keys, model.provider),
+      images: images(model.input), tools: model.supportsTools ?? null, keyEntered: Object.hasOwn(this.connections.state.keys, model.provider),
     }));
     const profileId = this.auth?.snapshot().activeProfileId;
     const local = this.connections.state.local.map(item => ({ provider: LOCAL_PROVIDER, id: item.id, name: item.modelId, keyEntered: true,
       reasoning: false, thinkingLevels: ['off'], images: false }));
     return [...regular, ...local, ...(this.chatgpt?.models(profileId) || []).map(model => ({
       provider: model.provider, id: model.id, name: model.name, reasoning: model.reasoning, thinkingLevels: getSupportedThinkingLevels(model),
-      images: images(model.input), profileId, keyEntered: true,
+      images: images(model.input), profileId, keyEntered: false,
     }))];
   }
 
@@ -124,7 +128,7 @@ export class ModelRuntime {
 
   async init() { await this.connections.init(); }
   setKey(provider, key, options) {
-    if (!this.models.getProvider(provider)) throw Object.assign(new Error('Unknown provider'), { code: 'connection_invalid' });
+    if (!this.models.getProvider(provider) || (needsSeparateAuth.has(provider) && key !== '')) throw Object.assign(new Error('Unknown provider'), { code: 'connection_invalid' });
     return this.connections.setKey(provider, key, options);
   }
 
@@ -142,6 +146,7 @@ export class ModelRuntime {
       if (!model) throw new Error('Refresh the ChatGPT model catalog');
       return model;
     }
+    if (needsSeparateAuth.has(selection?.provider)) throw new Error('Separate authentication required');
     const model = this.models.getModel(selection?.provider, selection?.id);
     if (!model) throw new Error('Choose an available model');
     return model;
@@ -150,8 +155,10 @@ export class ModelRuntime {
   // The model object pi is given for a selection. A ChatGPT or local model is
   // resolved again at dispatch, so stored history reopens without a catalog.
   executionModel(selection) {
-    return selection.provider === CHATGPT_PROVIDER ? { ...selection, api: 'openai-responses' }
-      : selection.provider === LOCAL_PROVIDER ? { ...selection, api: 'openai-completions' } : this.resolve(selection);
+    if (selection.provider === CHATGPT_PROVIDER) return { ...selection, api: 'openai-responses' };
+    if (selection.provider === LOCAL_PROVIDER) return { ...selection, api: 'openai-completions' };
+    if (needsSeparateAuth.has(selection.provider)) return { ...selection, api: this.models.getModel(selection.provider, selection.id)?.api };
+    return this.resolve(selection);
   }
 
   // The size a request to this model must stay under, estimated: its context
@@ -213,7 +220,7 @@ export class ModelRuntime {
       const current = this.resolve(model);
       return this.chatgpt.stream(current, context, options, model.profileId);
     }
-    if (['amazon-bedrock', 'google-vertex', 'openai-codex'].includes(selected.provider)) {
+    if (needsSeparateAuth.has(selected.provider)) {
       throw new Error('This provider needs an explicit authentication setup flow');
     }
     const apiKey = this.connections.state.keys[selected.provider];
@@ -245,7 +252,6 @@ export class ModelRuntime {
       if (model?.provider === CHATGPT_PROVIDER) return Boolean(this.chatgpt && model.profileId && this.resolve(model) &&
         this.auth?.snapshot().profiles.some(profile => profile.id === model.profileId && profile.state === 'connected'));
       if (model?.provider === LOCAL_PROVIDER) return Boolean(this.resolve(model));
-      if (['amazon-bedrock', 'google-vertex', 'openai-codex'].includes(model?.provider)) return false;
       return Boolean(this.resolve(model)) && Object.hasOwn(this.connections.state.keys, model.provider);
     } catch { return false; }
   }
