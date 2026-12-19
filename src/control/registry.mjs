@@ -823,7 +823,6 @@ export const METHODS = Object.freeze([...byMethod.keys()]);
 const plannedMethods = new Set(COMMANDS.filter(item => item.status === 'not_implemented').map(item => item.name));
 
 export const command = name => byName.get(name);
-export const methodCommand = method => byMethod.get(method);
 
 // Longest CLI word match: ['windows', 'list', 'x'] -> windows.list with ['x'] left.
 export function findCommand(words) {

@@ -14,6 +14,7 @@ import { connect } from '../src/control/client.mjs';
 import { COMMANDS, cliOutput, command, findCommand, schema, validate } from '../src/control/registry.mjs';
 import { ControlError, ERRORS, PROTOCOL, encode, proof } from '../src/control/protocol.mjs';
 import { controlDirectory, readRecords, recordPath, socketPath, writeRecord } from '../src/control/discovery.mjs';
+import { additionalBrowser, additionalParams, aiSamples } from './control-contract-fixture.mjs';
 import { integrationFixture } from './control-ai-settings-integration-fixture.mjs';
 import { createWriteFixture, MODEL as WRITE_MODEL } from './control-ai-write-fixture.mjs';
 
@@ -101,8 +102,8 @@ const SAMPLE_PARAMS = { 'page.scroll': { tab: 't' + '0'.repeat(16), y: 0 }, 'pag
 for (const action of ['click', 'fill', 'select']) SAMPLE_PARAMS['page.' + action] = { tab: 't' + '0'.repeat(16), snapshot: 's' + '1'.repeat(16), ref: 'e' + '1'.repeat(16),
   ...(action === 'fill' ? { text: '' } : action === 'select' ? { value: 'a' } : {}) };
 
-async function broker(t, directory, { profile = PROFILE_A, browser = fakeBrowser([]), limits, health, aiRead, aiWrite } = {}) {
-  const value = await startControlBroker({ directory, profile: { id: profile, idSource: 'profile' }, app: { version: '149.0a1', build: null }, browser, limits, health, aiRead, aiWrite });
+async function broker(t, directory, { profile = PROFILE_A, browser = fakeBrowser([]), limits, health, aiRead, aiWrite, aiTask } = {}) {
+  const value = await startControlBroker({ directory, profile: { id: profile, idSource: 'profile' }, app: { version: '149.0a1', build: null }, browser, limits, health, aiRead, aiWrite, aiTask });
   t.after(() => value.close());
   return value;
 }
@@ -424,7 +425,9 @@ test('every available command answers within its declared contract; every planne
   const directory = controlDir();
   const extra = await integrationFixture(t);
   const writes = await createWriteFixture(t), conversation = writes.app.write.create(WRITE_MODEL);
-  await broker(t, directory, { browser: { ...fakeBrowser([windowRow('w' + 'b'.repeat(16))]), settings: extra.pipe.settings }, aiRead: extra.aiRead, aiWrite: writes.aiWrite });
+  await broker(t, directory, { browser: { ...fakeBrowser([windowRow('w' + 'b'.repeat(16))]), ...additionalBrowser, settings: extra.pipe.settings },
+    aiRead: extra.aiRead, aiWrite: (method, ...args) => aiSamples[method] ?? writes.aiWrite(method, ...args),
+    aiTask: method => aiSamples[method] });
   const added = { 'session.show': { id: extra.rows.cold.id }, 'session.search': { query: '질문' },
     'session.new': { provider: WRITE_MODEL.provider, model: WRITE_MODEL.id },
     'session.prompt': { id: conversation.id, text: '합성 계약 검사' }, 'session.stop': { id: conversation.id },
@@ -435,10 +438,14 @@ test('every available command answers within its declared contract; every planne
   t.after(() => connection.close());
   const answered = new Set();
   let operation = null;
-  // app.quit comes before the commands that take its operation id.
-  for (const item of COMMANDS.filter(entry => entry.method && !entry.stream)) {
-    const params = added[item.method] ?? (item.args.includes('id') ? { id: operation } : SAMPLE_PARAMS[item.method]);
-    const { result } = await connection.request(item.method, params ? { params } : {});
+  // app.quit supplies the operation id. Restart only after operations.cancel has released it.
+  const calls = COMMANDS.filter(entry => entry.method && !entry.stream);
+  for (const item of calls.sort((a, b) => Number(a.method === 'app.restart') - Number(b.method === 'app.restart'))) {
+    const params = added[item.method] ?? additionalParams[item.method] ?? (item.args.includes('id') ? { id: operation } : SAMPLE_PARAMS[item.method]);
+    assert.equal(validate(item.params, params ?? {}), null, item.method);
+    const { result } = await connection.request(item.method, params ? { params } : {}).catch(error => {
+      throw new Error(item.method + ': ' + error.code + ' ' + JSON.stringify(error.details), { cause: error });
+    });
     assert.equal(validate(item.wireResult, result), null, item.method);
     if (item.method === 'app.quit') operation = result.operation.id;
     answered.add(item.name);
@@ -450,7 +457,7 @@ test('every available command answers within its declared contract; every planne
     answered.add(item.name);
   }
   const planned = COMMANDS.filter(item => item.status !== 'available');
-  assert.ok(planned.length > 90);
+  assert.equal(planned.length, 19);
   for (const item of planned) await assert.rejects(connection.request(item.name), { code: 'not_implemented' }, item.name);
   await assert.rejects(connection.request('tabs.everything'), { code: 'unknown_command' });
   await assert.rejects(connection.request('windows.list', { params: { extra: true } }), { code: 'invalid_params' });
@@ -460,7 +467,7 @@ test('every available command answers within its declared contract; every planne
   assert.equal(capabilities.json.result.source, 'app');
   const available = capabilities.json.result.commands.filter(item => item.status === 'available');
   assert.deepEqual(available.filter(item => item.scope !== 'local' && item.method).map(item => item.name).sort(), [...answered].sort());
-  assert.deepEqual(available.filter(item => item.scope === 'local').map(item => item.name).sort(), ['app.start', 'help', 'version']);
+  assert.deepEqual(available.filter(item => item.scope === 'local').map(item => item.name).sort(), ['app.start', 'doctor', 'help', 'version']);
   // operations wait is the CLI's own wait on the operations stream: no wire method.
   assert.deepEqual(available.filter(item => item.scope !== 'local' && !item.method).map(item => item.name), ['operations.wait']);
   assert.deepEqual(capabilities.json.result.domains.map(domain => domain.id), Array.from({ length: 19 }, (_, index) => 'D' + String(index + 1).padStart(2, '0')));
@@ -611,7 +618,7 @@ test('usage: unknown commands and options exit 2, extra input is rejected, help 
 // parent on the private pipe (answering control-* requests).
 function parent(t, args, directory, { nodeArgs = [] } = {}) {
   const data = join(fixture(), 'sessions');
-  const child = spawn(process.execPath, [...nodeArgs, join(root, 'src/app-entry.mjs'), ...args], {
+  const child = spawn(process.execPath, [...nodeArgs, join(root, args.length ? 'src/app-entry.mjs' : 'build/verify-entry.mjs'), ...args], {
     cwd: root, env: { HOME: data, TMPDIR: data, PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', BESIDE_DATA_DIR: data, BESIDE_CONTROL_DIR: directory,
       BESIDE_PROFILE_ID: PROFILE_B, BESIDE_APP_VERSION: '149.0a1', WS_NO_BUFFER_UTIL: '1', WS_NO_UTF_8_VALIDATE: '1' },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -643,7 +650,7 @@ function parent(t, args, directory, { nodeArgs = [] } = {}) {
 
 test('app-entry: control needs no login, uses the parent pipe for windows, keeps the panel token off the socket, and is removed on pipe EOF', { timeout: 30000 }, async t => {
   const directory = controlDir();
-  const app = parent(t, ['--verify-app'], directory);
+  const app = parent(t, [], directory);
   const ready = await app.ready;
   assert.equal(ready.type, 'ready');
   const status = await cli(['status', '--json'], { directory });
@@ -669,8 +676,8 @@ test('app-entry: control needs no login, uses the parent pipe for windows, keeps
 
 test('app-entry: when the conversation service fails to start, browser control stays up and reports it until the browser closes the pipe', { timeout: 30000 }, async t => {
   const directory = controlDir();
-  // An argument the entry refuses makes the conversation startup fail.
-  const app = parent(t, ['--unknown-startup-argument'], directory);
+  // The old verifier flag must never enable synthetic authentication in a packaged app.
+  const app = parent(t, ['--verify-app'], directory);
   const first = await app.ready;
   assert.deepEqual(first, { type: 'failed', code: 'startup_failed', control: true });
   const status = await cli(['status', '--json'], { directory });
@@ -696,7 +703,8 @@ test('the launcher runs the CLI with the bundled Node from a path with spaces, t
   for (const dir of ['cli', 'src/control', 'src/panel', 'runtime/node/bin']) mkdirSync(join(base, dir), { recursive: true });
   for (const name of ['beside', 'beside.mjs']) copyFileSync(join(root, 'cli', name), join(base, 'cli', name));
   chmodSync(join(base, 'cli/beside'), 0o755);
-  for (const name of ['broker.mjs', 'browser.mjs', 'client.mjs', 'discovery.mjs', 'launch.mjs', 'protocol.mjs', 'registry.mjs', 'ai-read-contract.mjs', 'settings-contract.mjs']) copyFileSync(join(root, 'src/control', name), join(base, 'src/control', name));
+  const files = JSON.parse(readFileSync(join(root, 'build/distribution-lock.json'), 'utf8')).serviceFiles;
+  for (const name of files.filter(name => name.startsWith('control/'))) copyFileSync(join(root, 'src', name), join(base, 'src', name));
   copyFileSync(join(root, 'src/panel/thinking-levels.mjs'), join(base, 'src/panel/thinking-levels.mjs'));
   writeFileSync(join(base, 'build-info.json'), JSON.stringify({ inputSha256: 'ab'.repeat(32) }));
   symlinkSync(process.execPath, join(base, 'runtime/node/bin/node'));
@@ -946,7 +954,7 @@ fs.writeSync = (fd, data, ...rest) => {
 };
 syncBuiltinESMExports();
 `);
-  const app = parent(t, ['--verify-app'], directory, { nodeArgs: ['--import', pathToFileURL(preload).href] });
+  const app = parent(t, [], directory, { nodeArgs: ['--import', pathToFileURL(preload).href] });
   assert.equal((await app.ready).type, 'ready');
   const status = await cli(['status', '--json'], { directory });
   assert.equal(status.code, 0); assert.equal(status.json.result.running, false);
@@ -979,15 +987,16 @@ test('CLI --json: every available command prints one object matching its declare
   const failed = outputs => Object.entries(outputs).filter(([, json]) => !json.ok).map(([words, json]) => [words, json.error.code]);
 
   const none = await runAll(controlDir(), 'no app');
-  const extraReads = ['session list', 'models list', 'accounts status', 'settings list'];
+  const extraReads = ['site-data list', 'network get', 'search-engines list', 'connections list', 'models defaults', 'session list', 'models list', 'accounts status', 'settings list'];
+  const browserReads = ['passwords status', 'extensions list', 'containers list', 'bookmarks list', 'downloads list'];
   const closed = 'tabs closed --window w' + 'f'.repeat(16), grouped = 'groups list --window w' + 'f'.repeat(16);
   assert.deepEqual(failed(none), [...extraReads.map(name => [name, 'app_not_running']), ['windows list', 'app_not_running'], ['tabs list', 'app_not_running'], ['tabs closed', 'usage_error'], ['groups list', 'usage_error'],
-    ['operations list', 'app_not_running'], [closed, 'app_not_running'], [grouped, 'app_not_running']]);
+    ...browserReads.map(name => [name, 'app_not_running']), ['operations list', 'app_not_running'], [closed, 'app_not_running'], [grouped, 'app_not_running']]);
   assert.equal(none.capabilities.result.source, 'cli');
 
   const one = controlDir();
   const fixture = await integrationFixture(t);
-  const single = await broker(t, one, { browser: { ...fakeBrowser([windowRow('w' + 'f'.repeat(16))]), settings: fixture.pipe.settings }, aiRead: fixture.aiRead });
+  const single = await broker(t, one, { browser: { ...fakeBrowser([windowRow('w' + 'f'.repeat(16))]), ...additionalBrowser, settings: fixture.pipe.settings }, aiRead: fixture.aiRead });
   const answered = await runAll(one, 'one app');
   assert.deepEqual(failed(answered), [['tabs closed', 'usage_error'], ['groups list', 'usage_error']]);
   assert.deepEqual(answered[closed].result.closedTabs.map(row => row.windowId), ['w' + 'f'.repeat(16)]);
@@ -1006,7 +1015,7 @@ test('CLI --json: every available command prints one object matching its declare
     socket: socketPath(two, dead), credential: 'd'.repeat(64), startedAt: new Date().toISOString() });
   const both = await runAll(two, 'two apps');
   assert.deepEqual(failed(both), [...extraReads.map(name => [name, 'target_ambiguous']), ['windows list', 'target_ambiguous'], ['tabs list', 'target_ambiguous'], ['tabs closed', 'usage_error'], ['groups list', 'usage_error'],
-    ['operations list', 'target_ambiguous'], [closed, 'target_ambiguous'], [grouped, 'target_ambiguous']]);
+    ...browserReads.map(name => [name, 'target_ambiguous']), ['operations list', 'target_ambiguous'], [closed, 'target_ambiguous'], [grouped, 'target_ambiguous']]);
   assert.equal(both.status.result.instances.length, 2);
   assert.deepEqual(both.status.result.unavailable.map(row => [row.instanceId, row.code]), [[dead, 'control_unavailable']]);
 

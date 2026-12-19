@@ -56,6 +56,7 @@ export function mockRuntime() {
   const task = new Promise(resolve => { finish = resolve; });
   const forbidden = () => { throw new Error(`Unexpected fixture side effect ${SECRET}`); };
   const runtime = {
+    connections: { snapshot: () => ({ available: true, persistent: false, local: [] }) },
     async init() { calls.init++; },
     async close() { calls.close++; },
     catalog() { calls.catalog++; return catalog; },

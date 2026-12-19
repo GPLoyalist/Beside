@@ -265,6 +265,8 @@ function bundle(where = base(), name = 'Test Beside.app') {
   cpSync(join(root, 'cli'), join(payload, 'cli'), { recursive: true });
   mkdirSync(join(payload, 'src'), { recursive: true });
   cpSync(join(root, 'src/control'), join(payload, 'src/control'), { recursive: true });
+  mkdirSync(join(payload, 'src/panel'));
+  cpSync(join(root, 'src/panel/thinking-levels.mjs'), join(payload, 'src/panel/thinking-levels.mjs'));
   return { app, payload, info: appBundle(payload) };
 }
 const launchedBy = app => readdirSync(join(app, 'Contents')).includes('launched');
@@ -565,7 +567,13 @@ test('osLauncher: the launcher\'s exit code is its answer; once the wait ends, i
   const asked = osLauncher(program('slow', `echo "$@" >> "${log}"; sleep 1; echo done >> "${log}"`))(['--env', 'X=1'], { signal: controller.signal });
   await until(() => existsSync(log));
   controller.abort();
-  await asked; // It was let go, not killed: it still finishes on its own.
+  // The child is unreferenced. Keep the test alive until it finishes on its own.
+  let timer;
+  try {
+    await Promise.race([asked, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Detached launcher failed to exit')), 5000);
+    })]);
+  } finally { clearTimeout(timer); }
   assert.deepEqual(readFileSync(log, 'utf8').split('\n'), ['--env X=1', 'done', '']);
 });
 

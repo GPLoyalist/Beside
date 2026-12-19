@@ -1,10 +1,13 @@
 """Wire-level regression checks; no Firefox process is started."""
 
 import json
+from pathlib import Path
 import socket
+import sys
 import threading
 import unittest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'browser'))
 from marionette_client import MarionetteClient, ProtocolError, RemoteError
 
 

@@ -1309,7 +1309,7 @@ const observe = process.argv[1];
         observed = json.loads(checked.stdout)
         self.assertTrue(all(row['ok'] for row in observed[:4]), observed)
         self.assertEqual(observed[1]['id'], 'own')
-        self.assertEqual(observed[4], {'ok': False, 'phase': 'history-identity', 'observed': {
+        self.assertEqual(observed[4], {'ok': False, 'phase': 'history-identity', 'beforeOpen': None, 'observed': {
             'view': 'hub', 'connection': 'ready', 'modelLabel': 'beside-fixture',
             'newDisabled': False, 'cardPresent': True}})
 

@@ -96,10 +96,6 @@ export function locationDigest(kind, path) {
   return createHash('sha256').update(`beside-${kind} ${real}`).digest('hex').slice(0, 24);
 }
 
-// One small JSON file of this user in the control directory (a record or a
-// launch record): { value } or { problem }. A link is never followed.
-export function readPrivateJson(path) { const { record, problem } = readRecord(path); return problem ? { problem } : { value: record }; }
-
 function readRecord(path) {
   // O_NOFOLLOW: a link planted in place of a record is not followed.
   let fd;

@@ -55,7 +55,7 @@ const { BesidePageChild, jsonBytes, fitText } = load('browser/BesidePageChild.sy
 const { BesidePages, BesidePageParent, CONTROL_PAGE, jsonBytes: parentBytes, fitText: parentFit } = load('browser/BesidePages.sys.mjs',
   ['BesidePages', 'BesidePageParent', 'CONTROL_PAGE', 'jsonBytes', 'fitText'], { Services, ChromeUtils, Ci, JSWindowActorParent: class {} });
 const { BesideControl, PipeWriter } = load('browser/BesideControl.sys.mjs', ['BesideControl', 'PipeWriter'], {
-  Services, ChromeUtils, Ci: {}, Cc: {}, Cr: {}, Components: {}, setTimeout, clearTimeout, BesidePages,
+  Services, ChromeUtils, Ci: {}, Cc: {}, Cr: {}, Components: {}, setTimeout, clearTimeout, createDownloadsControl: () => ({ dispose() {} }), BesidePages,
   PrivateBrowsingUtils: { isWindowPrivate: win => win.private === true }, BrowserWindowTracker: {}, SitePermissions: {}, SessionStore: {} });
 
 // ── A DOM fixture ─────────────────────────────────────────────────────────

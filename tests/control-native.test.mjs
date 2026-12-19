@@ -1055,7 +1055,7 @@ function firefox() {
 function parent(env, pages = { tasks: new Map(), handled: [], async handle(request) { pages.handled.push(request.op); return { op: request.op }; } }) {
   const native = load('browser/BesideControl.sys.mjs', ['BesideControl', 'PipeWriter', 'PIPE_EVENT_LIMITS', 'TABS_LIST_BYTES', 'CLOSED_REFS', 'CONTROL_EVENT_BYTES', 'closeTabsWithin'],
     { Services: env.Services, Cc: env.Cc, Ci: env.Ci, Cr: env.Cr, Components: env.Components, ChromeUtils: env.ChromeUtils, PrivateBrowsingUtils: { isWindowPrivate: win => win.private, enabled: env.privateBrowsing !== false, permanentPrivateBrowsing: false },
-      setTimeout, clearTimeout, BrowserWindowTracker: env.tracker, BesidePages: pages, SessionStore: env.ss,
+      setTimeout, clearTimeout, createDownloadsControl: () => ({ dispose() {} }), BrowserWindowTracker: env.tracker, BesidePages: pages, SessionStore: env.ss,
       SitePermissions: { clearTemporaryBlockPermissions: browser => env.permissionResets.push(browser) } });
   const { Beside } = load('browser/Beside.sys.mjs', ['Beside'], { Services: env.Services, Subprocess: {}, AsyncShutdown: {}, setTimeout, clearTimeout,
     attachPanel: () => ({}), BesidePages: pages, BesidePasswords: {}, BesideControl: native.BesideControl, PipeWriter: native.PipeWriter });

@@ -79,7 +79,7 @@ test('AI reads use the live service through broker/CLI, preserve shell text, pag
 test('all ten commands have help/schema and strict numeric/boolean/option boundaries, null errors never echo input', async t => {
   const f = await fixture(t);
   const names = ['session.list', 'session.show', 'session.search', 'models.list', 'accounts.status', 'settings.list', 'settings.describe', 'settings.get', 'settings.set', 'settings.reset'];
-  assert.equal(COMMANDS.filter(x => x.status === 'available').length, 59);
+  assert.equal(COMMANDS.filter(x => x.status === 'available').length, 143);
   for (const name of names) {
     assert.equal((await f.cli(['help', ...name.split('.')])).code, 0);
     assert.equal((await f.cli(['schema', ...name.split('.')])).code, 0);

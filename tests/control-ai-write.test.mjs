@@ -24,7 +24,7 @@ function error(row, code, reason) {
 }
 
 test('three commands publish matching help/schema/capability and packaged first-party inputs', async () => {
-  assert.equal(COMMANDS.filter(item => item.status === 'available').length, 105);
+  assert.equal(COMMANDS.filter(item => item.status === 'available').length, 143);
   const lock = JSON.parse(readFileSync(new URL('../build/distribution-lock.json', import.meta.url)));
   for (const file of ['control/ai-write.mjs', 'control/ai-write-contract.mjs']) assert.ok(lock.serviceFiles.includes(file));
   const entry = readFileSync(new URL('../src/app-entry.mjs', import.meta.url), 'utf8');

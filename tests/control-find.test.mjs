@@ -518,10 +518,13 @@ test('real broker/CLI: Unicode argv, required options, two-client replay/conflic
   await assert.rejects(b.request('page.find', { params: { ...params, text: 'different' }, requestId }), { code: 'request_id_conflict' });
   assert.equal((await b.request('page.find', { params: { tab: other.tabId, text: 'alpha' } })).result.tab, other.tabId);
   await assert.rejects(a.request('page.find', { params: { tab: 't' + 'f'.repeat(16), text: 'alpha' } }), { code: 'stale_reference' });
-  f.hook = async name => { if (name === 'Finder:Find') await pause(80); };
-  const timed = await run(['page', 'find', f.tabId, '--text=alpha', '--request-id=find-timeout', '--timeout=10ms']);
-  assert.equal(timed.code, 124); assert.equal(timed.json.error.details.outcome, 'unknown');
-  await pause(100);
+  f.hook = async name => { if (name === 'Finder:Find') await pause(220); };
+  const timed = await run(['page', 'find', f.tabId, '--text=alpha', '--request-id=find-timeout', '--timeout=80ms']);
+  // After dispatch the search may have moved the selection. Retain the request identity for replay.
+  assert.equal(timed.code, 7); assert.equal(timed.json.error.code, 'outcome_unknown');
+  assert.equal(timed.json.error.details.outcome, 'unknown'); assert.equal(timed.json.error.details.wait, 'timeout');
+  assert.equal(timed.json.error.details.requestId, 'find-timeout');
+  await pause(250);
   const count = f.top.model.findCalls;
   const recovered = await b.request('page.find', { requestId: 'find-timeout', params: { ...params, mode: 'start', caseSensitive: false, entireWord: false, matchDiacritics: false, highlight: false } });
   assert.equal(recovered.replayed, true); assert.equal(f.top.model.findCalls, count);
