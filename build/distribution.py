@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path, PurePosixPath
+import plistlib
 import re
 import shutil
 import stat
@@ -30,6 +31,9 @@ def policy(root):
     result = json.loads((Path(root) / 'build/distribution-lock.json').read_text())
     if result.get('schemaVersion') != 1:
         raise RuntimeError('Unsupported distribution policy')
+    version = result.get('releaseVersion')
+    if not isinstance(version, str) or len(version) > 64 or not re.fullmatch(r'(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}', version):
+        raise RuntimeError('Invalid Beside release version')
     return result
 
 
@@ -118,9 +122,9 @@ def dependency_inventory(root):
             for identity in sorted(found)]
 
 
-def write_build_info(payload, inputs, pins, packages):
+def write_build_info(payload, inputs, pins, packages, version):
     write_json(Path(payload) / 'build-info.json', {
-        'schemaVersion': 1, 'product': 'Beside', 'inputSha256': fingerprint(inputs),
+        'schemaVersion': 1, 'product': 'Beside', 'version': version, 'inputSha256': fingerprint(inputs),
         'signing': 'ad-hoc-local-development',
         'node': {'version': pins['node']['version'], 'upstreamExecutableSha256': pins['node']['executableSha256']},
         'packages': packages,
@@ -249,6 +253,10 @@ def verify(pipeline):
         raise RuntimeError('Distribution verification requires the current signed app')
     inputs = pipeline.distribution_inputs()
     rules = policy(pipeline.b.ROOT)
+    info = plistlib.loads((pipeline.app / 'Contents/Info.plist').read_bytes())
+    build = json.loads((pipeline.app / 'Contents/Resources/beside/build-info.json').read_text())
+    if info.get('CFBundleShortVersionString') != rules['releaseVersion'] or build.get('version') != rules['releaseVersion']:
+        raise RuntimeError('Packaged Beside version differs from the distribution lock')
     result = audit_bundle(pipeline.app, rules, (Path.home(), pipeline.b.ROOT))
     node = pipeline.app / 'Contents/Resources/beside/runtime/node/bin/node'
     if node.is_symlink():
@@ -265,6 +273,8 @@ def verify(pipeline):
         env={'HOME': '/var/empty', 'PATH': '/usr/bin:/bin'}, text=True))
     if not cli.get('ok') or cli['result']['cli'].get('protocolVersion') != 1 or cli['result'].get('node') != 'v' + pipeline.b.RUNTIME['node']['version']:
         raise RuntimeError('Packaged CLI launcher did not run on the bundled Node')
+    if cli['result'].get('version') != rules['releaseVersion']:
+        raise RuntimeError('Packaged CLI reported a different Beside version')
     result.update(nodeRuntime=True, signatureVerified=True, cliLauncher=True)
     if pipeline.distribution_inputs() != inputs:
         raise RuntimeError('Distribution inputs changed during verification')

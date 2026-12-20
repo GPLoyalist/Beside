@@ -738,6 +738,8 @@ class ProductPipelineTests(unittest.TestCase):
         self.assertNotIn('CFBundleIconName', info)
         self.assertNotIn('MozillaDeveloperRepoPath', info)
         self.assertEqual(info['LSMinimumSystemVersion'], '27.0.0')
+        self.assertEqual(info['CFBundleShortVersionString'], rules['releaseVersion'])
+        self.assertEqual(json.loads((payload / 'build-info.json').read_text())['version'], rules['releaseVersion'])
         (payload / 'src/app-entry.mjs').write_text('// changed service')
         with patch.object(self.pipeline, 'app_inputs', return_value={'payload': 'one'}):
             self.assertFalse(self.pipeline.check_app(True)[0])

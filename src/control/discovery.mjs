@@ -132,9 +132,13 @@ export function readRecords(directory) {
   return { records, ignored };
 }
 
-// The packaged payload's build fingerprint (build-info.json next to src/ and
-// cli/), or null in a source checkout.
-export function buildFingerprint(url) {
-  try { const digest = JSON.parse(readFileSync(url, 'utf8')).inputSha256; return /^[a-f0-9]{64}$/.test(digest) ? digest.slice(0, 12) : null; }
-  catch { return null; }
+// The packaged app and its CLI share one release version and build fingerprint.
+export function packagedBuild() {
+  try {
+    const { version, inputSha256 } = JSON.parse(readFileSync(new URL('../../build-info.json', import.meta.url), 'utf8'));
+    return {
+      version: typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) && version.length <= 64 ? version : null,
+      build: typeof inputSha256 === 'string' && /^[a-f0-9]{64}$/.test(inputSha256) ? inputSha256.slice(0, 12) : null,
+    };
+  } catch { return { version: null, build: null }; } // No build-info.json in a source checkout.
 }

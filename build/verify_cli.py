@@ -789,6 +789,7 @@ def bootstrap(cli, client, handle, node_version, build):
     described = cli.call('schema', 'status', *target)
     checks['cliContracts'] = (
         [item['instanceId'] for item in listed] == [instance['id']] and listed[0]['pid'] == handle['pid']
+        and result.get('version') and listed[0]['app']['version'] == result['version']
         and [(item['id'], item['instanceId']) for item in profiles] == [(instance['profileId'], instance['id'])]
         and capabilities['source'] == 'app' and capabilities['instanceId'] == instance['id']
         and described['source'] == 'app' and described['cli']['stdout'] == cli.contracts['status'])

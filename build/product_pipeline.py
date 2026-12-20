@@ -373,7 +373,7 @@ class ProductPipeline:
         for name in ('package.json', 'pnpm-lock.yaml', 'DEPENDENCY_ADAPTATIONS.md'):
             copy_file(b.ROOT / name, payload / name)
         write_json(payload / 'runtime-lock.json', packaged_runtime_lock(b.RUNTIME))
-        write_build_info(payload, inputs, b.RUNTIME, dependency_inventory(b.ROOT))
+        write_build_info(payload, inputs, b.RUNTIME, dependency_inventory(b.ROOT), rules['releaseVersion'])
         runtime = payload / 'runtime'
         (runtime / 'node/bin').mkdir(parents=True)
         copy_file(b.LOCAL / 'runtime/node/bin/node', runtime / 'node/bin/node')
@@ -396,6 +396,8 @@ class ProductPipeline:
         info.pop('MozillaDeveloperRepoPath', None)
         info.pop('MozillaDeveloperObjPath', None)
         info['CFBundleDisplayName'] = 'Beside'
+        # Keep Firefox's build number and engine version independent of the Beside release.
+        info['CFBundleShortVersionString'] = rules['releaseVersion']
         copy_file(self.source / 'browser/branding/beside/firefox.icns', resources / info['CFBundleIconFile'])
         validate_links(app)
         minimum = (11, 0, 0)

@@ -39,6 +39,14 @@ class DistributionTests(unittest.TestCase):
     def audit(self):
         return audit_bundle(self.app, self.rules, (self.private,), check_xattrs=False)
 
+    def test_release_version_must_be_a_numeric_triple(self):
+        for version in (None, 1, '0.2', '0.02.0', 'v0.2.0', '1.0.0/other'):
+            with self.subTest(version=version):
+                self.write(self.root / 'build/distribution-lock.json',
+                           json.dumps(dict(self.rules, releaseVersion=version)).encode())
+                with self.assertRaisesRegex(RuntimeError, 'release version'):
+                    policy(self.root)
+
     def test_shared_node_data_and_licenses_survive_without_pnpm_metadata(self):
         source = self.root / 'dependencies'
         self.write(source / 'pkg/index.js')

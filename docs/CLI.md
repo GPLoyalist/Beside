@@ -14,7 +14,10 @@ alias beside='.local/dist/Beside.app/Contents/Resources/beside/cli/beside'
 
 ## Discover the contract
 
+Run `beside version` to see the Beside release, protocol, build and bundled Node version. The JSON field `result.version` is the Beside release number. It is `null` in an unpackaged source checkout.
+
 ```sh
+beside version --json
 beside help
 beside capabilities --json
 beside schema page.wait --json

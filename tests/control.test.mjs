@@ -610,6 +610,7 @@ test('usage: unknown commands and options exit 2, extra input is rejected, help 
   assert.match(resize.stdout, /--x --y --width --height --state/); assert.doesNotMatch(resize.stdout, /아직 구현되지 않음/);
   const version = await cli(['version', '--json'], { directory });
   assert.equal(version.code, 0); assert.equal(version.json.result.cli.protocolVersion, 1); assert.equal(version.json.result.node, process.version);
+  assert.equal(version.json.result.version, null);
   // Every error code has an exit code in the documented set.
   assert.ok(Object.values(ERRORS).every(item => [2, 3, 4, 5, 6, 7, 124, 130].includes(item.exit)));
 });
@@ -706,7 +707,7 @@ test('the launcher runs the CLI with the bundled Node from a path with spaces, t
   const files = JSON.parse(readFileSync(join(root, 'build/distribution-lock.json'), 'utf8')).serviceFiles;
   for (const name of files.filter(name => name.startsWith('control/'))) copyFileSync(join(root, 'src', name), join(base, 'src', name));
   copyFileSync(join(root, 'src/panel/thinking-levels.mjs'), join(base, 'src/panel/thinking-levels.mjs'));
-  writeFileSync(join(base, 'build-info.json'), JSON.stringify({ inputSha256: 'ab'.repeat(32) }));
+  writeFileSync(join(base, 'build-info.json'), JSON.stringify({ version: '0.2.3', inputSha256: 'ab'.repeat(32) }));
   symlinkSync(process.execPath, join(base, 'runtime/node/bin/node'));
   const bin = join(base, '..', '..', 'bin'); mkdirSync(bin);
   symlinkSync(join(base, 'cli/beside'), join(bin, 'beside'));
@@ -715,6 +716,7 @@ test('the launcher runs the CLI with the bundled Node from a path with spaces, t
   const result = await run(join(bin, 'beside'), ['version', '--json']);
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout).result.cli, { protocolVersion: 1, supportedVersions: [1], build: 'abababababab' });
+  assert.equal(JSON.parse(result.stdout).result.version, '0.2.3');
   renameSync(join(base, 'runtime'), join(base, 'runtime-moved'));
   const missing = await run(join(bin, 'beside'), ['version']);
   assert.equal(missing.code, 3); assert.match(missing.stderr, /bundled Node runtime not found/);

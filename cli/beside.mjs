@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { CLOSED_TAB_ID, ControlError, DOCUMENT_ID, ELEMENT_REF, ERRORS, EVENT_TOPICS, GROUP_ID, PROTOCOL_VERSION, REQUEST_ID, SNAPSHOT_ID, SUPPORTED_VERSIONS, TAB_ID, WINDOW_ID, exitCode, parseCursor, parseOperationId } from '../src/control/protocol.mjs';
 import { COMMANDS, DOMAINS, FINAL_STATES, GROUP_COLORS, GROUP_LABEL, GROUP_LIMITS, PAGE_WAIT, RESIZE_RANGE, SIZE_STATES, capabilities, command as findByName, findCommand, schema, validate } from '../src/control/registry.mjs';
-import { buildFingerprint, controlDirectory, locationDigest } from '../src/control/discovery.mjs';
+import { packagedBuild, controlDirectory, locationDigest } from '../src/control/discovery.mjs';
 import { connect, discover, remoteError } from '../src/control/client.mjs';
 import { appBundle, osLauncher, profileFolder, startApp } from '../src/control/launch.mjs';
 import { AI_READ_COMMANDS } from '../src/control/ai-read-contract.mjs';
@@ -24,7 +24,7 @@ const AI_READ_NAMES = new Set(AI_READ_COMMANDS.map(item => item.name));
 const AI_WRITE_NAMES = new Set(AI_WRITE_COMMANDS.map(item => item.name));
 const AI_TASK_NAMES = new Set(AI_TASK_COMMANDS.map(item => item.name));
 
-const BUILD = buildFingerprint(new URL('../build-info.json', import.meta.url));
+const { version: VERSION, build: BUILD } = packagedBuild();
 // The payload this CLI belongs to (Beside.app/Contents/Resources/beside, or the checkout).
 const PAYLOAD = fileURLToPath(new URL('..', import.meta.url));
 const INSTALLATION = locationDigest('installation', PAYLOAD);
@@ -1070,8 +1070,8 @@ async function run(name, rest, context) {
     return output.success(name, result, context.values.json ? null : settingsText(result));
   }
   if (name === 'version') {
-    const result = { cli: { protocolVersion: PROTOCOL_VERSION, supportedVersions: [...SUPPORTED_VERSIONS], build: BUILD }, node: process.version };
-    return output.success(name, result, `beside CLI · 제어 protocol ${PROTOCOL_VERSION} · build ${BUILD || 'source checkout'} · Node ${process.version}`);
+    const result = { version: VERSION, cli: { protocolVersion: PROTOCOL_VERSION, supportedVersions: [...SUPPORTED_VERSIONS], build: BUILD }, node: process.version };
+    return output.success(name, result, `Beside ${VERSION || 'source checkout'} · CLI protocol ${PROTOCOL_VERSION} · build ${BUILD || '—'} · Node ${process.version}`);
   }
   if (name === 'help') return output.success(name, { text: helpText(rest) }, helpText(rest));
   if (name === 'doctor') {

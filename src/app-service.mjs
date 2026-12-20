@@ -11,7 +11,7 @@ import { createAiReadAdapter } from './control/ai-read.mjs';
 import { createAiTaskAdapter } from './control/ai-task.mjs';
 import { createAiWriteAdapter } from './control/ai-write.mjs';
 import { settingsControl } from './control/settings.mjs';
-import { buildFingerprint } from './control/discovery.mjs';
+import { packagedBuild } from './control/discovery.mjs';
 
 export async function startService(createRuntime) {
   const directory = process.env.BESIDE_DATA_DIR;
@@ -31,10 +31,11 @@ export async function startService(createRuntime) {
   const conversation = { state: 'starting' };
   // The profile folder is the data directory's grandparent (<profile>/beside/sessions,
   // Beside.sys.mjs); the installation is this payload. Both only as digests.
+  const { version, build } = packagedBuild();
+  const engineVersion = process.env.BESIDE_APP_VERSION;
   const control = startControlBroker({
     profile: { ...profileIdentity(process.env, directory), location: locationDigest('profile', join(directory, '..', '..')) },
-    app: { version: /^[\w.+-]{1,64}$/.test(process.env.BESIDE_APP_VERSION || '') ? process.env.BESIDE_APP_VERSION : null,
-      build: buildFingerprint(new URL('../build-info.json', import.meta.url)),
+    app: { version: version ?? (/^[\w.+-]{1,64}$/.test(engineVersion || '') ? engineVersion : null), build,
       installation: locationDigest('installation', fileURLToPath(new URL('..', import.meta.url))) },
     // The browser parent started this process; an `app start` launch passed its id through it.
     instance: { browserPid: parent > 1 ? parent : null, launchId: LAUNCH_ID.test(process.env.BESIDE_LAUNCH_ID || '') ? process.env.BESIDE_LAUNCH_ID : null },
