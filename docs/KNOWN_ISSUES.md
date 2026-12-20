@@ -1,6 +1,6 @@
 # Developer-preview limitations
 
-- The [v0.1.0 preview](USAGE.md#install-the-preview) targets Apple Silicon and declares macOS 13.5 as its minimum. Execution on macOS 13.5 remains unverified. Intel Macs, Linux and Windows are untested. See [verification by build](BUILDING.md#validated-source-build).
+- The [v0.2.0 preview](USAGE.md#install-the-preview) targets Apple Silicon and declares macOS 13.5 as its minimum. Execution on macOS 13.5 remains unverified. Intel Macs, Linux and Windows are untested. See [verification by build](BUILDING.md#validated-source-build).
 - The app is ad-hoc signed and lacks Developer ID signing and Apple notarization. macOS may block it from opening. There is no automatic update channel.
 - The CLI exposes both implemented and explicitly unimplemented commands. [CLI](CLI.md) lists the unsupported surfaces; availability is not a claim of complete browser parity.
 - `page key` is not implemented. `page upload` is not implemented; no working native-picker command is provided, and privileged path injection is not supported. There is no OS keyboard automation.

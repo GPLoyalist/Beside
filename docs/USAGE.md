@@ -4,11 +4,13 @@ The conversation panel and browser are part of the same app. Browser control wor
 
 ## Install the preview
 
-1. On an Apple Silicon Mac, download `Beside-v0.1.0-macOS-arm64.dmg` and `SHA256SUMS` from [v0.1.0](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0) into the same folder.
+1. On an Apple Silicon Mac, download `Beside-v0.2.0-macOS-arm64.dmg` and `SHA256SUMS` from [v0.2.0](https://github.com/GPLoyalist/Beside/releases/tag/v0.2.0) into the same folder.
 2. In Terminal, change to that folder and run `shasum -a 256 -c SHA256SUMS`. If the DMG does not report `OK`, stop before opening it.
 3. Open the verified DMG, drag Beside to Applications and eject the disk image. Open Beside from Applications.
 
 The app declares macOS 13.5 as its minimum. Runtime behavior on 13.5 remains unverified. The checksum checks download integrity. The app is ad-hoc signed and has no Apple notarization, so macOS may block it from opening.
+
+To upgrade, quit the existing app before replacing it in Applications. The `Notices` folder on the disk image contains the project license and third-party notices.
 
 Check [Releases](https://github.com/GPLoyalist/Beside/releases) for updates. For a local build, follow [Building Beside](BUILDING.md).
 
@@ -16,15 +18,15 @@ Check [Releases](https://github.com/GPLoyalist/Beside/releases) for updates. For
 
 Use the panel's settings to enter a supported provider API key, connect a ChatGPT subscription through its interactive sign-in flow, or register an OpenAI-compatible server's `/v1` address and model name. OpenGateway is available as a built-in OpenAI-compatible provider (`https://apis.opengateway.ai/v1`); enter its key under API 키 and choose one of its prefixed model names. Beside does not install a local model server. Registration and a stored key do not prove that a server is reachable or a key is valid.
 
-On current source builds, a new profile starts with no model selected. Choose a model after you connect. Providers that require a separate sign-in flow, including Amazon Bedrock, Google Vertex and OpenAI Codex, cannot be configured with an ordinary API key. The ChatGPT account sign-in remains separate.
+A new profile starts with no model selected. Choose a model after you connect. Providers that require a separate sign-in flow, including Amazon Bedrock, Google Vertex and OpenAI Codex, cannot be configured with an ordinary API key. The ChatGPT account sign-in remains separate.
 
-### Local and compatible servers in current source builds
+### Local and compatible servers
 
 Open **설정 → 로컬 · 호환 API** and enter the server URL and model name. Leave the key blank for a server that accepts requests without authentication. Expand **모델 세부 설정 (선택)** to set a context window and maximum output in tokens. If you leave them blank, Beside skips automatic compaction for an unknown window and omits the output cap on ordinary requests. The server can still enforce its own limits.
 
 Enable image input and select only reasoning levels supported by that model. Browser tools are enabled by default. Turn them off to exclude tools and prevent attaching tabs to new requests. Optional input and output rates are in USD per million tokens. Enter both or leave both blank for unknown pricing.
 
-For an existing connection, choose **세부 설정** and save. The next request uses the new settings, including in an existing conversation. This keeps its endpoint, model name and key. These settings are available when building the current source and are absent from the v0.1.0 DMG.
+For an existing connection, choose **세부 설정** and save. The next request uses the new settings, including in an existing conversation. This keeps its endpoint, model name and key.
 
 ### Provider catalogs
 

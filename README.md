@@ -14,11 +14,11 @@ Beside is a Firefox-based AI browser for Apple Silicon Macs. This developer prev
 
 Supported actions have different completion contracts: an accepted model run, a requested print dialog, and a completed file write are not interchangeable. See [CLI semantics](docs/CLI.md) and [known limitations](docs/KNOWN_ISSUES.md).
 
-Current source builds support [per-connection limits, capabilities and prices](docs/USAGE.md#local-and-compatible-servers-in-current-source-builds) for OpenAI-compatible servers. These controls are unavailable in the v0.1.0 DMG.
+In v0.2.0, you can set [limits, capabilities and prices](docs/USAGE.md#local-and-compatible-servers) for each OpenAI-compatible connection. Leave limits blank to use the server defaults.
 
-## Download v0.1.0
+## Download v0.2.0
 
-Get the [developer preview and SHA-256 checksum](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0). The app requires Apple Silicon and declares macOS 13.5 as its minimum. We have not tested it on macOS 13.5. The app uses an ad-hoc signature and has no Apple notarization, so macOS may block it from opening.
+Get the [developer preview and SHA-256 checksum](https://github.com/GPLoyalist/Beside/releases/tag/v0.2.0). The app requires Apple Silicon and declares macOS 13.5 as its minimum. We have not tested it on macOS 13.5. The app uses an ad-hoc signature and has no Apple notarization, so macOS may block it from opening.
 
 Follow the [download and installation steps](docs/USAGE.md#install-the-preview). The DMG includes Node. You only need the build tools below if you compile Beside yourself.
 
@@ -38,6 +38,7 @@ Read [BUILDING](docs/BUILDING.md) before running these commands. Preparation dow
 For an app installed in Applications, run the bundled launcher. For a source build, replace `/Applications` with `.local/dist`.
 
 ```sh
+/Applications/Beside.app/Contents/Resources/beside/cli/beside version
 /Applications/Beside.app/Contents/Resources/beside/cli/beside help
 /Applications/Beside.app/Contents/Resources/beside/cli/beside status --json
 /Applications/Beside.app/Contents/Resources/beside/cli/beside capabilities --json
@@ -47,4 +48,4 @@ After opening the app, the same launcher supports `windows list`, `tabs list`, `
 
 ## Development and licensing
 
-See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), and [security reporting](SECURITY.md). Original Beside code is licensed under [GPL-3.0-or-later](LICENSE). Firefox-derived code and dependencies retain their applicable upstream licenses and notices. See [licensing boundaries](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md), including the two [unresolved package notices](THIRD_PARTY_NOTICES.md#open-notices-for-v010).
+See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), and [security reporting](SECURITY.md). Original Beside code is licensed under [GPL-3.0-or-later](LICENSE). Firefox-derived code and dependencies retain their applicable upstream licenses and notices. See [licensing boundaries](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md), including [two packages excluded pending notice verification](THIRD_PARTY_NOTICES.md#open-notices).

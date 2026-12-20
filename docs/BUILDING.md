@@ -4,6 +4,26 @@ Run commands from the repository root. To install the DMG, see [Using Beside](US
 
 ## Validated source build
 
+### v0.2.0 developer preview
+
+The [v0.2.0 source](https://github.com/GPLoyalist/Beside/tree/v0.2.0) pins the Beside version in [the distribution lock](../build/distribution-lock.json). macOS and the bundled CLI display `0.2.0`. The browser engine version remains Firefox 157.0.1. The engine build number and the Beside release number are independent.
+
+The preview uses the public checkout and existing verified inputs. App assembly [omits four packages and adjusts their importers](../DEPENDENCY_ADAPTATIONS.md). The shipped JavaScript inventory and modified file hashes are in `Beside.app/Contents/Resources/beside/build-info.json`.
+
+The [v0.2.0 DMG](https://github.com/GPLoyalist/Beside/releases/tag/v0.2.0) contains build `e5858770d50a`. On an Apple Silicon Mac running macOS 27.2.1 (`26B131`), the app passed 8 distribution checks, 37 LaunchServices checks and 280 headless checks. The mounted app matched the verified bundle and passed strict signature verification on the macOS host. These checks used disposable profiles. We did not use a personal account or a live model.
+
+The app declares macOS 13.5.0 as its minimum. Node and the Keychain helper target 13.5, and the other 21 native binaries target 11.0. Execution on macOS 13.5 remains unverified. The app is ad-hoc signed and has no Apple notarization.
+
+To create the disk image from a verified app in the public checkout, run the following commands. This step is separate from installation and publication.
+
+```sh
+python3.12 build/beside.py run dmg
+cd .local/dist/v0.2.0
+shasum -a 256 -c SHA256SUMS
+```
+
+The `dmg` stage checks the reviewed `LICENSES/` tree and the app verification records. It uses `hdiutil makehybrid` and `convert`, removes creator IDs and Finder information from the temporary HFS+ catalog, and mounts the resulting image read-only. It compares the app and notices against the source files and checks the signature before writing the checksum. The image contains Beside.app, an Applications shortcut and the Notices folder.
+
 ### v0.1.0 developer preview
 
 The [v0.1.0 DMG](https://github.com/GPLoyalist/Beside/releases/tag/v0.1.0) uses the source tree at [`e7703ed`](https://github.com/GPLoyalist/Beside/tree/v0.1.0). The build reused the existing Firefox build, rebuilt the Keychain helper and reassembled the app. The helper now explicitly targets macOS 13.5.
