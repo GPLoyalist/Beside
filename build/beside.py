@@ -25,6 +25,7 @@ from artifacts import (builder_inputs, check_tree, dependency_inputs,
 from product_pipeline import ProductPipeline
 from verify_app import check_headless
 from install_app import check_installation
+from dmg import check_dmg
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / '.local'
@@ -491,13 +492,17 @@ STAGES = [
     ('verify-headless', '화면 없는 실제 앱 → 패널·브라우저 조작·캡처 → 정상 종료', ['verify-distribution'],
      lambda verify=False: check_headless(PRODUCT, verify),
      lambda jobs, recheck=False: [[sys.executable, str(ROOT / 'build/verify_app.py'), '--headless']]),
+    ('dmg', '공개판 앱·라이선스 → macOS DMG와 SHA256SUMS (게시 제외)',
+     ['verify-distribution', 'verify-app', 'verify-headless'],
+     lambda verify=False: check_dmg(PRODUCT, verify),
+     lambda jobs, recheck=False: [[sys.executable, str(ROOT / 'build/dmg.py')]]),
     ('install', '검증된 앱 보관·교체 → 재실행 → 내장 서비스·설치 파일 확인',
      ['verify-distribution', 'verify-app', 'verify-headless'],
      lambda verify=False: check_installation(PRODUCT, verify),
      lambda jobs, recheck=False: PRODUCT.host_commands('install')),
 ]
 BY_NAME = {stage[0]: stage for stage in STAGES}
-PRODUCT_STAGES = [stage[0] for stage in STAGES if stage[0] not in ('firefox-check', 'firefox-build', 'install')]
+PRODUCT_STAGES = [stage[0] for stage in STAGES if stage[0] not in ('firefox-check', 'firefox-build', 'dmg', 'install')]
 
 
 @contextmanager

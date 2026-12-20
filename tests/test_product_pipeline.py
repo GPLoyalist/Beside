@@ -330,6 +330,8 @@ class ProductPipelineTests(unittest.TestCase):
         self.assertEqual(beside.BY_NAME['verify-headless'][2], ['verify-distribution'])
         self.assertEqual(set(beside.BY_NAME['install'][2]), {'verify-distribution', 'verify-app', 'verify-headless'})
         self.assertNotIn('install', beside.PRODUCT_STAGES)
+        self.assertNotIn('dmg', beside.PRODUCT_STAGES)
+        self.assertEqual(set(beside.BY_NAME['dmg'][2]), {'verify-distribution', 'verify-app', 'verify-headless'})
         self.assertLess(beside.PRODUCT_STAGES.index('overlay'), beside.PRODUCT_STAGES.index('beside-build'))
 
     def test_product_mounts_are_offline_readonly_inputs_and_separate_outputs(self):

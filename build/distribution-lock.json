@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseVersion": "0.2.0",
+  "licenseTreeSha256": "a74c61ac92b8d0e9bcfd25bcd177299f02ec8205f2c069e91ce1e44a12594287",
   "forbiddenProductMarkers": [
     "beside.control.keyPrototype.enabled", "besideKeyPrototype", "BesideKeyPrototype",
     "beside.verifyApp", "verify-model.json", "beside-verify-small", "BESIDE_AUTH_MODE", "BESIDE_CONNECTION_FILE"
