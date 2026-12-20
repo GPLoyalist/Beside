@@ -79,17 +79,48 @@ def copy_cli(root, destination, rules):
 
 
 def copy_dependencies(source, destination, rules):
-    source = Path(source)
+    # Read from the verified installation. Only the separate app copy is adapted.
+    source = Path(source).resolve()
     validate_links(source)
     excluded = set(rules['dependencyExcludedPaths'])
     directories = set(rules['dependencyExcludedDirectoryNames'])
+    omitted = {source / '.pnpm' / (name.replace('/', '+') + '@' + version)
+               for name, version in rules['dependencyOmissions'].items()}
+    patches = rules['dependencyPatches']
+    applied = set()
 
     def ignore(directory, names):
         relative = Path(directory).relative_to(source)
-        return [name for name in names if (relative / name).as_posix() in excluded
-                or (name in directories and (Path(directory) / name).is_dir())]
+        ignored = []
+        for name in names:
+            path = Path(directory) / name
+            if ((relative / name).as_posix() in excluded or path in omitted
+                    or (name in directories and path.is_dir())
+                    or (path.is_symlink() and not omitted.isdisjoint(path.resolve().parents))):
+                ignored.append(name)
+        return ignored
 
-    shutil.copytree(source, destination, symlinks=True, ignore=ignore, copy_function=copy_file)
+    def copy_runtime_file(original, target):
+        name = Path(original).relative_to(source).as_posix()
+        result = copy_file(original, target)
+        if name in patches:
+            patch = patches[name]
+            if sha(target) != patch['upstreamSha256']:
+                raise RuntimeError(f'Unexpected dependency patch input: {name}')
+            data = Path(target).read_bytes()
+            for old, new in patch['edits']:
+                if not old or data.count(old.encode()) != 1:
+                    raise RuntimeError(f'Unexpected dependency patch context: {name}')
+                data = data.replace(old.encode(), new.encode())
+            Path(target).write_bytes(data)
+            if sha(target) != patch['packagedSha256']:
+                raise RuntimeError(f'Unexpected dependency patch result: {name}')
+            applied.add(name)
+        return result
+
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore, copy_function=copy_runtime_file)
+    if applied != set(patches):
+        raise RuntimeError('Missing dependency patch target')
     validate_links(destination)
 
 
@@ -100,10 +131,7 @@ def packaged_runtime_lock(pins):
             'javascript': {key: pins['javascript'][key] for key in ('lockfile', 'sha256')}}
 
 
-def dependency_inventory(root):
-    root = Path(root)
-    reviewed = {(item['name'], item['version']): item for item in json.loads((root / 'reviewed-packages.json').read_text())
-                if not item['optional']}
+def package_identities(root):
     found = set()
     for store in (root / 'node_modules/.pnpm').iterdir():
         modules = store / 'node_modules'
@@ -116,10 +144,27 @@ def dependency_inventory(root):
                     continue
                 metadata = json.loads((package / 'package.json').read_text())
                 found.add((metadata['name'], metadata['version']))
-    if found != set(reviewed):
-        raise RuntimeError('Packaged dependency identities differ from reviewed non-optional packages')
-    return [{key: reviewed[identity][key] for key in ('name', 'version', 'integrity', 'url')}
-            for identity in sorted(found)]
+    return found
+
+
+def dependency_inventory(root):
+    root = Path(root)
+    rules = policy(root)
+    reviewed = {(item['name'], item['version']): item for item in json.loads((root / 'reviewed-packages.json').read_text())
+                if not item['optional']}
+    omitted = set(rules['dependencyOmissions'].items())
+    if package_identities(root) != set(reviewed) or not omitted.issubset(reviewed):
+        raise RuntimeError('Dependency identities differ from reviewed non-optional packages')
+    packages = []
+    for name, version in sorted(set(reviewed) - omitted):
+        row = {key: reviewed[name, version][key] for key in ('name', 'version', 'integrity', 'url')}
+        prefix = f".pnpm/{name.replace('/', '+')}@{version}/node_modules/{name}/"
+        changes = {path[len(prefix):]: patch['packagedSha256'] for path, patch in rules['dependencyPatches'].items()
+                   if path.startswith(prefix)}
+        if changes:
+            row['modifiedFiles'] = changes
+        packages.append(row)
+    return packages
 
 
 def write_build_info(payload, inputs, pins, packages, version):
@@ -257,6 +302,13 @@ def verify(pipeline):
     build = json.loads((pipeline.app / 'Contents/Resources/beside/build-info.json').read_text())
     if info.get('CFBundleShortVersionString') != rules['releaseVersion'] or build.get('version') != rules['releaseVersion']:
         raise RuntimeError('Packaged Beside version differs from the distribution lock')
+    payload = pipeline.app / 'Contents/Resources/beside'
+    packages = dependency_inventory(pipeline.b.ROOT)
+    if build['packages'] != packages or package_identities(payload) != {(p['name'], p['version']) for p in packages}:
+        raise RuntimeError('Packaged dependency inventory mismatch')
+    for path, patch in rules['dependencyPatches'].items():
+        if sha(payload / 'node_modules' / path) != patch['packagedSha256']:
+            raise RuntimeError('Packaged dependency patch mismatch')
     result = audit_bundle(pipeline.app, rules, (Path.home(), pipeline.b.ROOT))
     node = pipeline.app / 'Contents/Resources/beside/runtime/node/bin/node'
     if node.is_symlink():

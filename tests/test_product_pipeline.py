@@ -691,6 +691,7 @@ class ProductPipelineTests(unittest.TestCase):
             self.write(self.root / name, '{}')
         rules = json.loads((ROOT / 'build/distribution-lock.json').read_text())
         rules['serviceFiles'] = ['app-entry.mjs']
+        rules['dependencyPatches'] = {}
         self.write(self.root / 'build/distribution-lock.json', json.dumps(rules))
         self.write(self.root / 'node_modules/.modules.yaml', 'storeDir: /Users/private-user/project/store')
         self.write(self.root / 'node_modules/.pnpm-workspace-state-v1.json', '{}')

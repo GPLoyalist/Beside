@@ -1,7 +1,17 @@
 # Dependency integration adaptations
 
-These are Beside-side policies, not claims that upstream packages were patched.
-The reviewed package archive bytes remain upstream bytes.
+The reviewed package archives and prepared dependency tree retain the upstream bytes. The app assembly step changes only the distribution copy.
+
+## Packaging changes since v0.2.0
+
+The app excludes `proxy-agent-negotiate@1.1.0` and `standardwebhooks@1.1.1` while their [exact notices](THIRD_PARTY_NOTICES.md#open-notices) remain unresolved. It also excludes `@stablelib/base64@1.0.1` and `fast-sha256@1.3.0`, used only by the latter package. The app has 87 JavaScript packages.
+
+- In `http-proxy-agent@9.1.0` and `https-proxy-agent@9.1.0`, the packaged `dist/index.js` rejects the optional Negotiate mode. Ordinary proxy connections and CONNECT tunnels remain available.
+- In `@anthropic-ai/sdk@0.124.0`, the packaged CommonJS and ESM versions of `resources/beta/webhooks` reject webhook verification. The app does not expose this API. The message API remains available.
+
+[The distribution lock](build/distribution-lock.json) records the exact edits and SHA-256 hashes before and after each change. [Assembly](build/distribution.py) checks those hashes and removes links to omitted packages. The packaged `build-info.json` lists original archive integrities and records the resulting file hashes under `modifiedFiles`. Review the corresponding notices, import paths and offline proxy and SDK checks before reinstating any excluded dependency.
+
+## Integration policies
 
 | Integration | Beside behavior / implementation |
 | --- | --- |

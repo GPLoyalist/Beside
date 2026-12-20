@@ -7,9 +7,8 @@ This software is provided without warranty; see the license for details.
 
 Exceptions:
 * Firefox-derived code, including upstream patch-context portions of
-  build/product_overlay.py and build/native_key_prototype.py, remains under
-  MPL-2.0. Those two patch recipe files are distributed under MPL-2.0 as a
-  conservative whole-file boundary. See LICENSES/MPL-2.0.txt. Preserve the
+  build/product_overlay.py, remains under MPL-2.0. The entire overlay
+  recipe file is distributed under MPL-2.0. See LICENSES/MPL-2.0.txt. Preserve the
   upstream notices in generated Firefox files. This is not a GPL-only
   relicensing of Firefox or its bundled libraries.
 * Third-party packages and runtime components retain their own terms. See

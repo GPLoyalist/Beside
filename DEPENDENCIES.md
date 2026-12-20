@@ -6,6 +6,8 @@ as an inventory comparison source, not an alternative installation workflow.
 The normal installation excludes 26 optional esbuild platform packages and
 disables lifecycle scripts. Do not infer their presence from the lock alone.
 
+App assembly copies 87 of the 91 prepared packages. [Distribution adaptations](DEPENDENCY_ADAPTATIONS.md) describe the four exclusions and the copies of four consumer files that change. The bundled `build-info.json` records the shipped package identities and modified file hashes.
+
 Direct dependencies: @earendil-works/pi-agent-core 0.87.1,
 @earendil-works/pi-ai 0.87.1 and ws 8.22.0. Runtime and Firefox/toolchain inputs
 are pinned separately in runtime-lock.json and build/firefox/*.json. Consult

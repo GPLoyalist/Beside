@@ -1,6 +1,7 @@
 """Privacy audit and installation gates using retained synthetic fixture bytes."""
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -15,7 +16,7 @@ from contextlib import ExitStack
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'build'))
-from artifacts import tree_entries
+from artifacts import sha, tree_entries
 from distribution import audit_bundle, copy_cli, copy_dependencies, copy_file, copy_service, packaged_runtime_lock, policy
 import install_app
 from product_pipeline import validate_library_paths
@@ -55,11 +56,41 @@ class DistributionTests(unittest.TestCase):
             self.write(source / name, self.private.encode())
         self.write(source / '.bin/tool', b'#!/bin/sh')
         target = self.app / 'Contents/Resources/beside/node_modules'
-        copy_dependencies(source, target, self.rules)
+        copy_dependencies(source, target, dict(self.rules, dependencyPatches={}))
         self.assertEqual((target / 'pkg/LICENSE').read_bytes(), b'license')
         self.assertFalse((target / '.bin').exists())
         self.assertTrue(all(not (target / name).exists() for name in self.rules['dependencyExcludedPaths']))
         self.assertTrue(self.audit()['metadataExcluded'])
+
+    def test_packaging_removes_only_the_pinned_store_and_its_links_and_patches_only_the_copy(self):
+        source = self.root / 'source'
+        store = source / '.pnpm'
+        unwanted = store / '@scope+feature@1.0.0/node_modules/@scope/feature'
+        self.write(unwanted / 'index.js')
+        consumer = store / 'consumer@1.0.0/node_modules'
+        entry = self.write(consumer / 'consumer/index.js', b'optional import')
+        link = consumer / '@scope/feature'
+        link.parent.mkdir()
+        link.symlink_to(os.path.relpath(unwanted, link.parent))
+        expected = self.write(self.root / 'expected', b'refuse unsupported operation')
+        relative = entry.relative_to(source)
+        patch_rule = {'edits': [['optional import', expected.read_text()]],
+                      'upstreamSha256': sha(entry), 'packagedSha256': sha(expected)}
+        rules = dict(self.rules, dependencyOmissions={'@scope/feature': '1.0.0'},
+                     dependencyPatches={relative.as_posix(): patch_rule})
+        target = self.app / 'modules'
+        copy_dependencies(source, target, rules)
+        self.assertEqual(sha(target / relative), sha(expected))
+        self.assertFalse((target / '.pnpm/@scope+feature@1.0.0').exists())
+        self.assertFalse((target / link.relative_to(source)).is_symlink())
+        self.assertEqual(entry.read_bytes(), b'optional import')
+        self.assertTrue(link.is_dir())
+        for key in ('upstreamSha256', 'packagedSha256'):
+            changed = dict(rules, dependencyPatches={relative.as_posix(): {**patch_rule, key: '0' * 64}})
+            with self.assertRaisesRegex(RuntimeError, 'patch'):
+                copy_dependencies(source, self.root / key, changed)
+        with self.assertRaisesRegex(RuntimeError, 'Missing dependency patch'):
+            copy_dependencies(source, self.root / 'missing', dict(rules, dependencyPatches={'absent': patch_rule}))
 
     def test_unlisted_service_file_cannot_enter_app(self):
         self.write(self.root / 'src/app-entry.mjs')
